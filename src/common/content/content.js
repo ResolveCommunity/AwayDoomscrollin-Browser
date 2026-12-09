@@ -3,6 +3,17 @@
 
   const extensionApi = globalThis.browser || globalThis.chrome;
   const rules = globalThis.AwayDoomscrollinRouteRules;
+  const trace = globalThis.AwayDoomscrollinDebugTrace || {
+    enabled: false,
+    log() {},
+    sinceUrlChange() {
+      return null;
+    },
+    time(label, fn) {
+      return fn();
+    },
+    setLeakProbe() {}
+  };
 
   if (!extensionApi || !rules) {
     return;
@@ -15,7 +26,6 @@
   const SHROUD_TARGET_ATTR = "data-away-doomscrollin-shrouded";
   const NOTIFICATION_MEDIA_ATTR = "data-away-instagram-notification-media";
   const FLYOUT_CLIPPED_SHROUD_ATTR = "data-away-clipped-behind-flyout";
-  const INSTAGRAM_POST_PROBE_ATTR = "data-away-instagram-post-classifying";
   const TIKTOK_SHROUD_ATTR = "data-away-tiktok-shroud";
   const TIKTOK_FOCUSED_MEDIA_ATTR = "data-away-tiktok-focused-media";
   const TIKTOK_RELATED_MEDIA_ATTR = "data-away-tiktok-related-media";
@@ -28,18 +38,18 @@
   const PREVIOUS_TABINDEX_ATTR = "data-away-previous-tabindex";
   const PREVIOUS_ARIA_HIDDEN_ATTR = "data-away-previous-aria-hidden";
   const GRID_SHROUD_SELECTOR = "a[href*=\"/p/\" i], a[href*=\"/reel/\" i], a[href*=\"/tv/\" i]";
-  const PROFILE_REEL_SELECTOR = "a[href*=\"/reel/\" i], a[href*=\"/tv/\" i]";
   const INSTAGRAM_STORY_SELECTOR = "a[href^=\"/stories/\" i], a[href*=\"instagram.com/stories/\" i]";
-  const INSTAGRAM_NOTIFICATION_TEXT_PATTERN =
-    /beğen|yorum|bahset|etiketle|paylaş|takip|liked|comment|mention|tagged|shared|follow/i;
-  const INSTAGRAM_NOTIFICATION_PANEL_TEXT_PATTERN =
-    /bildirimler|notifications|tüm bildirimler|all notifications|filtrele|filter/i;
-  const SHIELD_ICON_SVG =
-    "<svg viewBox=\"0 0 64 64\" width=\"52\" height=\"52\" aria-hidden=\"true\" focusable=\"false\">" +
-    "<circle cx=\"32\" cy=\"32\" r=\"29\" fill=\"#0a222c\" stroke=\"#1edce6\" stroke-opacity=\"0.45\" stroke-width=\"1.5\"/>" +
-    "<path d=\"M32 14.5 44 19v9.4c0 7.4-5 12.6-12 15.4-7-2.8-12-8-12-15.4V19z\" fill=\"#1edce6\"/>" +
-    "<path d=\"m25.8 31.4 4.4 4.4 8.6-9\" fill=\"none\" stroke=\"#06222b\" stroke-width=\"3.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>" +
-    "</svg>";
+  const INSTAGRAM_STORY_TRAY_ATTR = "data-away-instagram-story-tray";
+  // Structural classification only: these selectors and signatures hold in
+  // every UI language. Never match localized text, placeholders or labels.
+  // Instagram's only single-line text inputs are search fields; comments use
+  // <textarea> and the DM composer is a contenteditable role="textbox".
+  const INSTAGRAM_SEARCH_INPUT_SELECTOR =
+    "input:not([type='checkbox']):not([type='radio']):not([type='file']):not([type='hidden']):not([type='submit'])";
+  const INSTAGRAM_MESSAGE_SELECTOR = "[aria-roledescription='message']";
+  // Leading coordinates of Instagram's Reels glyph (left-nav icon and the clip
+  // badge on quoted Reels in chats differ only in the second decimal).
+  const INSTAGRAM_REELS_GLYPH_PREFIXES = [[22.935, 7.468], [22.942, 7.464]];
   const ROUTE_CHECK_INTERVAL_MS = 500;
   const ROOT_SCROLL_ARM_DELAY_MS = 900;
   const ROOT_SCROLL_THRESHOLD_PX = 4;
@@ -50,6 +60,16 @@
   let currentRoute = rules.ROUTES.OUTSIDE_SUPPORTED_SITES;
   let overlayReason = null;
   let lastLocation = "";
+  // The path this document was loaded with (after any server redirect). A
+  // later SPA navigation changes location.pathname but not this.
+  const PAGE_ENTRY_PATHNAME = window.location.pathname;
+  // Where Strict Mode sends a blocked item: a page with no feed.
+  const INSTAGRAM_SAFE_URL = "https://www.instagram.com/direct/inbox/";
+  const TIKTOK_SAFE_URL = "https://www.tiktok.com/messages";
+  const YOUTUBE_SAFE_URL = "https://www.youtube.com/feed/you";
+  // Balanced Mode lets one person's story (or one highlight) play; the viewer
+  // moving on to the next person ends it. Set when the story viewer opens.
+  let instagramStoryEntry = null;
   let lastInterventionToken = null;
   let lastRootScrollY = 0;
   let rootScrollReadyAt = 0;
@@ -75,6 +95,7 @@
     }
     try {
       const stored = await extensionApi.storage.local.get(null);
+      setMenuLanguage(stored.popupLanguage);
       const normalized = rules.normalizeSettings(stored);
       const legacyKeys = rules.LEGACY_INSTAGRAM_SETTING_KEYS.filter((key) =>
         Object.prototype.hasOwnProperty.call(stored, key)
@@ -113,8 +134,18 @@
     }
   }
 
+  // Texts on the page follow the language chosen in the extension menu, as
+  // the menu itself does; until one is chosen, the browser's language.
+  const messageCatalog = globalThis.AwayDoomscrollinPopupMessages || null;
+  let menuLanguage = null;
+
+  function setMenuLanguage(value) {
+    menuLanguage = value === "tr" || value === "en" ? value : null;
+  }
+
   function message(key, substitutions) {
-    return extensionApi.i18n.getMessage(key, substitutions) || key;
+    const chosen = !substitutions && menuLanguage ? messageCatalog?.[menuLanguage]?.[key] : null;
+    return chosen || extensionApi.i18n.getMessage(key, substitutions) || key;
   }
 
   function createElement(tagName, className, text) {
@@ -128,39 +159,6 @@
     return element;
   }
 
-  function createShieldIconElement() {
-    const svgNS = "http://www.w3.org/2000/svg";
-    const svg = document.createElementNS(svgNS, "svg");
-    svg.setAttribute("viewBox", "0 0 64 64");
-    svg.setAttribute("width", "52");
-    svg.setAttribute("height", "52");
-    svg.setAttribute("aria-hidden", "true");
-    svg.setAttribute("focusable", "false");
-
-    const circle = document.createElementNS(svgNS, "circle");
-    circle.setAttribute("cx", "32");
-    circle.setAttribute("cy", "32");
-    circle.setAttribute("r", "29");
-    circle.setAttribute("fill", "#0a222c");
-    circle.setAttribute("stroke", "#1edce6");
-    circle.setAttribute("stroke-opacity", "0.45");
-    circle.setAttribute("stroke-width", "1.5");
-
-    const path1 = document.createElementNS(svgNS, "path");
-    path1.setAttribute("d", "M32 14.5 44 19v9.4c0 7.4-5 12.6-12 15.4-7-2.8-12-8-12-15.4V19z");
-    path1.setAttribute("fill", "#1edce6");
-
-    const path2 = document.createElementNS(svgNS, "path");
-    path2.setAttribute("d", "m25.8 31.4 4.4 4.4 8.6-9");
-    path2.setAttribute("fill", "none");
-    path2.setAttribute("stroke", "#06222b");
-    path2.setAttribute("stroke-width", "3.4");
-    path2.setAttribute("stroke-linecap", "round");
-    path2.setAttribute("stroke-linejoin", "round");
-
-    svg.append(circle, path1, path2);
-    return svg;
-  }
 
   function websiteUrl() {
     const language = extensionApi.i18n.getUILanguage().toLowerCase().startsWith("tr") ? "tr" : "en";
@@ -184,10 +182,34 @@
     applyExploreCurtain();
   }
 
+  // A page load takes longer than the gap between two route checks, and on
+  // YouTube every DOM change starts a check. Calling location.replace() again
+  // while the first load is pending cancels and restarts it, so the page
+  // never leaves. Each redirect is therefore started once; the guard lapses
+  // after a few seconds in case the browser dropped the navigation.
+  const REDIRECT_GUARD_MS = 4000;
+  let pendingRedirect = null;
+
+  function redirectIsPending() {
+    return Boolean(pendingRedirect) && performance.now() < pendingRedirect.until;
+  }
+
+  function startRedirect(url, replace = true) {
+    if (redirectIsPending()) {
+      return;
+    }
+    pendingRedirect = { url, until: performance.now() + REDIRECT_GUARD_MS };
+    if (replace) {
+      window.location.replace(url);
+    } else {
+      window.location.assign(url);
+    }
+  }
+
   function navigateTo(url) {
     removeSurfaceShrouds();
     removeOverlay();
-    window.location.assign(url);
+    startRedirect(url, false);
   }
 
   function isDirectMediaLink(element) {
@@ -215,6 +237,7 @@
       return;
     }
     target.removeAttribute(SHROUD_TARGET_ATTR);
+    target.removeAttribute(INSTAGRAM_STORY_TRAY_ATTR);
     target.removeAttribute("data-away-direct-media");
     target.removeAttribute(NOTIFICATION_MEDIA_ATTR);
     const previousTabIndex = target.getAttribute(PREVIOUS_TABINDEX_ATTR);
@@ -237,7 +260,8 @@
     // Instagram updates the URL before unmounting the outgoing feed. Keep its
     // existing covers until those nodes disappear, including during DM entry.
     const preserveTarget = (target) => preserveDirectMedia && settings.protectInstagram &&
-      ((isInsideInstagramMessageSurface(target) && isDirectMediaLink(target)) || (
+      ((directMessageMediaIsCovered() && isInsideInstagramMessageSurface(target) &&
+        isDirectMediaLink(target)) || (
         window.location.pathname.startsWith("/direct/") &&
         target instanceof Element && target.matches("article") &&
         !target.matches("[aria-roledescription='message']")
@@ -262,9 +286,13 @@
 
   function surfaceBannerMessageKeys() {
     if (rules.platformForRoute(currentRoute) === "youtube") {
-      return currentRoute === rules.ROUTES.YOUTUBE_HOME
-        ? ["youtubeHomeShroudTitle", "youtubeHomeShroudDescription"]
-        : ["youtubeShortShroudTitle", "youtubeShortShroudDescription"];
+      if (currentRoute === rules.ROUTES.YOUTUBE_HOME) {
+        return ["youtubeHomeShroudTitle", "youtubeHomeShroudDescription"];
+      }
+      if (currentRoute === rules.ROUTES.YOUTUBE_SUBSCRIPTIONS) {
+        return ["youtubeSubscriptionsShroudTitle", "youtubeSubscriptionsShroudDescription"];
+      }
+      return ["youtubeShortShroudTitle", "youtubeShortShroudDescription"];
     }
     if (rules.platformForRoute(currentRoute) === "tiktok") {
       return ["tiktokShroudTitle", "tiktokShroudDescription"];
@@ -286,34 +314,13 @@
     return ["reelsShroudTitle", "reelsShroudDescription"];
   }
 
+  // Balanced Mode leaves profiles (the user's own included) fully open: each
+  // post or Reel opens on its own and cannot step to the next one. Strict
+  // Mode covers every profile grid, the user's own and Saved included.
   function balancedProfileIsOpen(route = currentRoute) {
     return route === rules.ROUTES.PROFILE_OR_OTHER &&
       settings.protectInstagram &&
-      settings.instagramProtectionMode === "balanced" &&
-      !isInstagramSavedUrl(window.location.href) &&
-      !isInstagramActivityUrl(window.location.href);
-  }
-
-  function isProfileReelTarget(element) {
-    return element instanceof Element && Boolean(
-      element.matches(PROFILE_REEL_SELECTOR) || element.closest(PROFILE_REEL_SELECTOR)
-    );
-  }
-
-  function cleanBalancedProfilePostShrouds() {
-    for (const shroud of Array.from(document.querySelectorAll(`.${SHROUD_CLASS}`))) {
-      const target = shroud.parentElement;
-      if (isInsideInstagramMessageSurface(target) || isProfileReelTarget(target)) {
-        continue;
-      }
-      shroud.remove();
-    }
-    for (const target of Array.from(document.querySelectorAll(`[${SHROUD_TARGET_ATTR}]`))) {
-      if (isInsideInstagramMessageSurface(target) || isProfileReelTarget(target)) {
-        continue;
-      }
-      restoreShroudedTarget(target);
-    }
+      settings.instagramProtectionMode === "balanced";
   }
 
   function renderShroudPresentation(shroud, withContent, showIcon) {
@@ -324,11 +331,10 @@
     shroud.dataset.awayPresentation = presentation;
     shroud.replaceChildren();
 
+    // Text only, no icon or badge, as in the Android app: a shield read like
+    // a security alert at the moment the user is tempted.
     if (withContent) {
       const content = createElement("div", "away-doomscrollin-shroud-content");
-      const icon = createElement("span", "away-doomscrollin-shroud-icon");
-      icon.append(createShieldIconElement());
-      content.append(icon);
       const [titleKey, descriptionKey] = surfaceBannerMessageKeys();
       content.append(
         createElement("p", "away-doomscrollin-shroud-title", message(titleKey)),
@@ -336,9 +342,36 @@
       );
       shroud.append(content);
     } else if (showIcon) {
-      const icon = createElement("span", "away-doomscrollin-grid-shield-icon");
-      icon.append(createShieldIconElement());
-      shroud.append(icon);
+      // Empty: plain black on grid cells; drawn as a disc in the story tray.
+      shroud.append(createElement("span", "away-doomscrollin-grid-shield-icon"));
+    }
+  }
+
+  // Card covers take the corner radius of the thumbnail they hide (YouTube and
+  // TikTok cards are rounded, Instagram grid cells are square), so a covered
+  // card keeps the site's own shape. Only a thumbnail spanning most of the
+  // card counts, and only a small fixed radius: round avatars (50%) are left
+  // to their own covers. Measured once, when the cover is created.
+  function matchShroudCorners(element, shroud) {
+    const media = element.querySelector("img, video, picture, yt-thumbnail-view-model");
+    if (!media) {
+      return;
+    }
+    const targetRect = element.getBoundingClientRect();
+    const mediaRect = media.getBoundingClientRect();
+    if (targetRect.width <= 0 || mediaRect.width < targetRect.width * 0.6) {
+      return;
+    }
+    for (let node = media; node && node !== element; node = node.parentElement) {
+      const radius = window.getComputedStyle(node).borderTopLeftRadius;
+      if (radius === "0px") {
+        continue;
+      }
+      const pixels = parseFloat(radius);
+      if (radius.endsWith("px") && pixels > 0 && pixels <= 24) {
+        shroud.style.setProperty("border-radius", `${pixels}px`, "important");
+      }
+      return;
     }
   }
 
@@ -346,14 +379,9 @@
     if (!(element instanceof Element) || element.id === OVERLAY_ID || element.closest(`#${OVERLAY_ID}`)) {
       return;
     }
-    // Hard invariant for Balanced mode: only Reel cells may be covered on a
-    // profile. Normal /p/ posts stay available, while message attachments keep
-    // their independent protection.
-    if (
-      balancedProfileIsOpen() &&
-      !isInsideInstagramMessageSurface(element) &&
-      !isProfileReelTarget(element)
-    ) {
+    // Hard invariant for Balanced mode: nothing on a profile is covered.
+    // Message attachments keep their independent protection.
+    if (balancedProfileIsOpen() && !isInsideInstagramMessageSurface(element)) {
       return;
     }
     // Never shroud anything inside the navigation, flyout drawers, or outside main on Instagram,
@@ -398,6 +426,9 @@
     renderShroudPresentation(shroud, withContent, showIcon);
 
     element.append(shroud);
+    if (!withContent) {
+      matchShroudCorners(element, shroud);
+    }
 
     const video = element.querySelector("video");
     if (video) {
@@ -427,6 +458,10 @@
   }
 
   function getInstagramSidebarRight() {
+    return cachedForPass("sidebarRight", measureInstagramSidebarRight);
+  }
+
+  function measureInstagramSidebarRight() {
     const main = document.querySelector("main, [role=\"main\"]");
     if (main) {
       const mr = main.getBoundingClientRect();
@@ -483,17 +518,14 @@
 
   function isSearchFocused() {
     const active = document.activeElement;
-    if (active && active instanceof Element) {
-      if (active.matches("input[placeholder*='Ara' i], input[placeholder*='Search' i], input[aria-label*='Search' i], input[aria-label*='Ara' i]")) {
-        return true;
-      }
-    }
-    return false;
+    return active instanceof Element &&
+      active.matches(INSTAGRAM_SEARCH_INPUT_SELECTOR) &&
+      !active.closest("[data-away-messages='true']");
   }
 
   function getExploreTopHeaderBottom() {
     const searchInputs = document.querySelectorAll(
-      "main input, [role='main'] input, input[placeholder*='Ara' i], input[placeholder*='Search' i], input[aria-label*='Search' i], input[aria-label*='Ara' i]"
+      `main ${INSTAGRAM_SEARCH_INPUT_SELECTOR}, [role='main'] ${INSTAGRAM_SEARCH_INPUT_SELECTOR}`
     );
     for (const input of searchInputs) {
       const rect = input.getBoundingClientRect();
@@ -622,11 +654,8 @@
       const banner = createElement("div", "away-doomscrollin-surface-banner");
       banner.id = SURFACE_BANNER_ID;
       banner.setAttribute("role", "status");
-      const icon = createElement("span", "away-doomscrollin-shroud-icon");
-      icon.append(createShieldIconElement());
       const [titleKey, descriptionKey] = surfaceBannerMessageKeys();
       banner.append(
-        icon,
         createElement("p", "away-doomscrollin-shroud-title", message(titleKey)),
         createElement("p", "away-doomscrollin-shroud-description", message(descriptionKey))
       );
@@ -650,21 +679,82 @@
     }
   }
 
+  // The Home story tray no longer renders /stories/ anchors: each ring is a
+  // role="button" list item holding the avatar <img> and the ring <canvas>.
+  // Match that structure instead of localized aria-labels.
+  function instagramStoryTrayItems() {
+    if (currentRoute !== rules.ROUTES.HOME_FEED) {
+      return [];
+    }
+    return Array.from(
+      document.querySelectorAll("main li [role='button'], [role='main'] li [role='button']")
+    ).filter((item) =>
+      !item.closest("article") &&
+      item.querySelector("canvas") &&
+      item.querySelector("img")
+    );
+  }
+
   function shroudInstagramStoryLinks() {
     for (const link of document.querySelectorAll(INSTAGRAM_STORY_SELECTOR)) {
       shroudTarget(link);
+      // Ringed story links (profile highlights, avatars with a live story)
+      // get the same round cover as the Home tray.
+      if (link.hasAttribute(SHROUD_TARGET_ATTR) && link.querySelector("canvas") && link.querySelector("img")) {
+        link.setAttribute(INSTAGRAM_STORY_TRAY_ATTR, "");
+        placeStoryShroudDisc(link);
+      }
     }
+    for (const item of instagramStoryTrayItems()) {
+      item.setAttribute(INSTAGRAM_STORY_TRAY_ATTR, "");
+      shroudTarget(item);
+      placeStoryShroudDisc(item);
+    }
+  }
+
+  // The tray cover is drawn as a disc over the round avatar, like the story
+  // ring it replaces. Position and size are measured from the avatar so the
+  // disc follows Instagram's tray at every width. Written only on change.
+  function placeStoryShroudDisc(item) {
+    const shroud = item.querySelector(`:scope > .${SHROUD_CLASS}`);
+    const avatar = item.querySelector("img");
+    if (!shroud || !avatar) {
+      return;
+    }
+    const itemRect = item.getBoundingClientRect();
+    const avatarRect = avatar.getBoundingClientRect();
+    if (itemRect.width <= 0 || avatarRect.width <= 0) {
+      return;
+    }
+    const geometry = [
+      Math.round(avatarRect.left + avatarRect.width / 2 - itemRect.left),
+      Math.round(avatarRect.top + avatarRect.height / 2 - itemRect.top),
+      Math.round(Math.min(avatarRect.width + 8, itemRect.width))
+    ];
+    // A username line sits under tray and highlight avatars; small story
+    // avatars elsewhere have none, so they get no placeholder bar.
+    const hasLabel = itemRect.bottom - avatarRect.bottom >= 14;
+    const signature = `${geometry.join(",")},${hasLabel}`;
+    if (shroud.dataset.awayStoryDisc === signature) {
+      return;
+    }
+    shroud.dataset.awayStoryDisc = signature;
+    shroud.toggleAttribute("data-away-story-label", hasLabel);
+    shroud.style.setProperty("--away-story-x", `${geometry[0]}px`);
+    shroud.style.setProperty("--away-story-y", `${geometry[1]}px`);
+    shroud.style.setProperty("--away-story-size", `${geometry[2]}px`);
   }
 
   function cleanInstagramStoryShrouds() {
     for (const target of document.querySelectorAll(`[${SHROUD_TARGET_ATTR}]`)) {
-      if (!target.matches(INSTAGRAM_STORY_SELECTOR)) {
+      if (!target.matches(INSTAGRAM_STORY_SELECTOR) && !target.hasAttribute(INSTAGRAM_STORY_TRAY_ATTR)) {
         continue;
       }
       const shroud = target.querySelector(`:scope > .${SHROUD_CLASS}`);
       if (shroud) {
         shroud.remove();
       }
+      target.removeAttribute(INSTAGRAM_STORY_TRAY_ATTR);
       restoreShroudedTarget(target);
     }
   }
@@ -751,18 +841,17 @@
         return null;
       }
       const rect = current.getBoundingClientRect();
-      const isInsideDetectedFlyout = Boolean(flyoutElement?.contains(current));
-      const isInsideFlyoutArea = rect.left >= 40 && rect.right <= 650;
-      const text = (current.textContent || "").trim();
+      // A notification row is a row-sized block inside the structurally
+      // detected side panel; its wording is never inspected.
+      const isInsideDetectedFlyout = Boolean(
+        flyoutElement?.contains(current) || current.closest("[data-away-flyout='true']")
+      );
       if (
         rect.width >= 220 &&
         rect.width <= 600 &&
         rect.height >= 38 &&
         rect.height <= 180 &&
-        text.length >= 8 &&
-        text.length <= 600 &&
-        INSTAGRAM_NOTIFICATION_TEXT_PATTERN.test(text) &&
-        (isInsideDetectedFlyout || isInsideFlyoutArea)
+        isInsideDetectedFlyout
       ) {
         return current;
       }
@@ -880,11 +969,37 @@
     }
   }
 
+  // Removes post/Reel grid covers outside message surfaces, keeping targets the
+  // caller still wants covered. Story, notification and message covers stay.
+  function cleanInstagramGridShrouds(keepTarget) {
+    for (const target of Array.from(document.querySelectorAll(`[${SHROUD_TARGET_ATTR}]`))) {
+      if (!target.matches(GRID_SHROUD_SELECTOR) || keepTarget(target) ||
+        isInsideInstagramMessageSurface(target) || target.hasAttribute(NOTIFICATION_MEDIA_ATTR)) {
+        continue;
+      }
+      target.querySelector(`:scope > .${SHROUD_CLASS}`)?.remove();
+      restoreShroudedTarget(target);
+    }
+  }
+
+  // On a single Post or Reel page: links to any other post or Reel in the page
+  // content, i.e. the "More posts from ..." grid. Links to the item itself
+  // (timestamp, permalink) are left alone.
+  function instagramMorePostsLinks() {
+    const current = rules.instagramMediaShortcode(window.location.href);
+    return Array.from(document.querySelectorAll(
+      `main :is(${GRID_SHROUD_SELECTOR}), [role="main"] :is(${GRID_SHROUD_SELECTOR})`
+    )).filter((link) => {
+      if (isInsideInstagramMessageSurface(link) || link.closest("header, nav, [role='tablist']")) {
+        return false;
+      }
+      const shortcode = rules.instagramMediaShortcode(link.href);
+      return Boolean(shortcode) && shortcode !== current && Boolean(link.querySelector("img, video"));
+    });
+  }
+
   function shroudProfileGridLinks() {
-    const profileSelectors = settings.instagramProtectionMode === "balanced"
-      ? PROFILE_REEL_SELECTOR
-      : `${GRID_SHROUD_SELECTOR}, a[href*="/saved/" i], a[href$="/saved" i], a[href*="/your_activity" i]`;
-    for (const link of Array.from(document.querySelectorAll(profileSelectors))) {
+    for (const link of Array.from(document.querySelectorAll(GRID_SHROUD_SELECTOR))) {
       // Profile chrome (avatar, follow/message buttons, highlight stories, tablist)
       // must stay usable; only media cells inside the grid are covered.
       if (
@@ -928,34 +1043,6 @@
     return Boolean(event.target.closest(`.${SHROUD_CLASS}`));
   }
 
-  function isInstagramSavedUrl(url) {
-    try {
-      const parsed = new URL(url, window.location.origin);
-      const host = parsed.hostname.toLowerCase().replace(/\.$/, "");
-      if (!["www.instagram.com", "instagram.com", "m.instagram.com"].includes(host)) {
-        return false;
-      }
-      const pathname = parsed.pathname.toLowerCase();
-      return pathname.includes("/saved/") || pathname.endsWith("/saved");
-    } catch {
-      return false;
-    }
-  }
-
-  function isInstagramActivityUrl(url) {
-    try {
-      const parsed = new URL(url, window.location.origin);
-      const host = parsed.hostname.toLowerCase().replace(/\.$/, "");
-      if (!["www.instagram.com", "instagram.com", "m.instagram.com"].includes(host)) {
-        return false;
-      }
-      const pathname = parsed.pathname.toLowerCase();
-      return pathname.startsWith("/your_activity") || pathname.includes("/your_activity");
-    } catch {
-      return false;
-    }
-  }
-
   function isInstagramStoryUrl(url) {
     try {
       const parsed = new URL(url, window.location.origin);
@@ -967,35 +1054,94 @@
     }
   }
 
-  function getInstagramIndividualPostMetadataKind() {
-    const currentShortcode = rules.instagramMediaShortcode(window.location.href);
-    return rules.classifyInstagramIndividualMediaMetadata([
-      document.querySelector('link[rel~="canonical" i]')?.href,
-      document.querySelector('meta[property="og:url" i]')?.content,
-      document.querySelector('meta[name="twitter:url" i]')?.content
-    ], currentShortcode);
+  const INSTAGRAM_SHARED_MEDIA_LINK_SELECTOR = "a[href*='/reel' i], a[href*='/p/' i], a[href*='/tv/' i]";
+
+  // The single-item page for a shared Post or Reel. Instagram serves Reel
+  // links (/reel/ID, /reels/ID) through its scrolling Reels viewer, so a Reel
+  // opens in the post viewer (/p/ID), which shows that one item.
+  function singleInstagramMediaUrl(link) {
+    let parsed;
+    try {
+      parsed = new URL(link.getAttribute("href") || "", window.location.origin);
+    } catch {
+      return null;
+    }
+    const match = parsed.pathname.match(/\/(p|tv|reels?)\/([^/?#]+)/i);
+    if (!match) {
+      return null;
+    }
+    const kind = match[1].toLowerCase() === "tv" ? "tv" : "p";
+    return `${window.location.origin}/${kind}/${encodeURIComponent(match[2])}/`;
   }
 
-  function setInstagramPostProbeActive(active) {
-    document.documentElement.toggleAttribute(INSTAGRAM_POST_PROBE_ATTR, active);
-    if (!active) {
-      return;
+  // Balanced Mode: a Post or Reel shared in a message is something sent to
+  // the user on purpose, so the card opens that one item. Strict Mode opens no
+  // shared media; the covered card stays closed. Returns the card's link, the
+  // card itself when Instagram renders it without a link, or null.
+  function sharedInstagramMessageItem(target) {
+    if (!(target instanceof Element) || !settings.protectInstagram ||
+      settings.instagramProtectionMode !== "balanced" ||
+      rules.platformForRoute(currentRoute) !== "instagram") {
+      return null;
     }
-    for (const video of document.querySelectorAll("video")) {
-      try {
-        video.pause();
-      } catch {}
+    const card = target.closest("[data-away-direct-media]");
+    const link = target.closest(INSTAGRAM_SHARED_MEDIA_LINK_SELECTOR) ||
+      (card && (card.matches(INSTAGRAM_SHARED_MEDIA_LINK_SELECTOR)
+        ? card
+        : card.querySelector(INSTAGRAM_SHARED_MEDIA_LINK_SELECTOR)));
+    const item = link || card;
+    if (!item || !isInsideInstagramMessageSurface(item) || isInsideInstagramLeftNav(item) ||
+      item.closest("nav, aside, [role='navigation'], [role='tablist'], [role='tab'], header")) {
+      return null;
     }
+    return item;
   }
 
-  function instagramPostProbeIsActive() {
-    return document.documentElement.hasAttribute(INSTAGRAM_POST_PROBE_ATTR);
+  // TikTok, Balanced Mode: a video shared in Messages opens alone in Focused
+  // Viewing. Strict Mode keeps it covered.
+  function sharedTikTokMessageVideoLink(target) {
+    if (!(target instanceof Element) || !settings.protectTikTok ||
+      settings.tiktokProtectionMode !== "balanced" ||
+      currentRoute !== rules.ROUTES.TIKTOK_MESSAGES) {
+      return null;
+    }
+    const link = target.closest("a[href]");
+    return link && rules.classifySupportedUrl(link.href) === rules.ROUTES.TIKTOK_VIDEO ? link : null;
+  }
+
+  function openSharedItem(event, url) {
+    if (event.cancelable) {
+      event.preventDefault();
+    }
+    event.stopImmediatePropagation();
+    if (event.type === "click") {
+      navigateTo(url);
+    }
   }
 
   function handleShroudedClick(event) {
     if (rules.platformForRoute(currentRoute) === "tiktok" && !settings.protectTikTok) {
       return;
     }
+    const target = event?.target;
+
+    const sharedVideo = sharedTikTokMessageVideoLink(target);
+    if (sharedVideo) {
+      openSharedItem(event, sharedVideo.href);
+      return;
+    }
+
+    const sharedItem = sharedInstagramMessageItem(target);
+    if (sharedItem) {
+      const url = sharedItem.matches("a[href]") ? singleInstagramMediaUrl(sharedItem) : null;
+      if (url) {
+        openSharedItem(event, url);
+      }
+      // A shared card without a link is opened by Instagram itself; a single
+      // Post or Reel page is never redirected.
+      return;
+    }
+
     if (eventTargetsShroudedElement(event)) {
       if (event.cancelable) {
         event.preventDefault();
@@ -1004,80 +1150,33 @@
       return;
     }
 
-    if (!settings.protectInstagram) {
+    if (!settings.protectInstagram || !(target instanceof Element)) {
       return;
     }
 
-    // Intercept clicks on saved or activity navigation (More -> Saved / Your Activity in sidebar or profile tabs)
-    const target = event?.target;
-    if (target instanceof Element) {
-      if (settings.instagramProtectionMode === "strict") {
-        const storyLink = target.closest(INSTAGRAM_STORY_SELECTOR);
-        if (storyLink && isInstagramStoryUrl(storyLink.href || storyLink.getAttribute("href"))) {
-          if (event.cancelable) {
-            event.preventDefault();
-          }
-          event.stopImmediatePropagation();
-          navigateTo("https://www.instagram.com/direct/inbox/");
-          return;
-        }
+    // Balanced Mode: a Reel picked from a profile, Saved, search or the
+    // notifications opens alone in the post viewer. Instagram would open it in
+    // its scrolling Reels viewer, which leads on to the next Reel.
+    if (settings.instagramProtectionMode === "balanced" &&
+      rules.platformForRoute(currentRoute) === "instagram") {
+      const reelLink = target.closest("a[href*='/reel/' i], a[href*='/reels/' i]");
+      const url = reelLink && rules.instagramMediaShortcode(reelLink.href)
+        ? singleInstagramMediaUrl(reelLink)
+        : null;
+      if (url && !isInsideInstagramLeftNav(reelLink)) {
+        openSharedItem(event, url);
+        return;
       }
+    }
 
-      const blockedLink = target.closest(
-        "a[href*='/saved/' i], a[href$='/saved' i], a[href*='/your_activity' i]"
-      );
-      if (blockedLink) {
-        const rawHref = blockedLink.getAttribute("href") || "";
-        if (isInstagramSavedUrl(blockedLink.href || rawHref) || isInstagramActivityUrl(blockedLink.href || rawHref)) {
-          if (event.cancelable) {
-            event.preventDefault();
-          }
-          event.stopImmediatePropagation();
-          navigateTo("https://www.instagram.com/direct/inbox/");
-          return;
-        }
-      }
-
-      // Also intercept if clicking menu item with text or aria-label of 'hareketlerin' or 'your activity'
-      const menuControl = target.closest("a, [role='link'], [role='menuitem'], button");
-      if (menuControl && target.closest("nav, aside, [role='navigation'], [role='menu']")) {
-        const text = (menuControl.textContent || "").trim().toLowerCase();
-        const ariaLabel = (menuControl.getAttribute("aria-label") || "").trim().toLowerCase();
-        if (
-          text === "hareketlerin" ||
-          text === "your activity" ||
-          ariaLabel === "hareketlerin" ||
-          ariaLabel === "your activity"
-        ) {
-          if (event.cancelable) {
-            event.preventDefault();
-          }
-          event.stopImmediatePropagation();
-          navigateTo("https://www.instagram.com/direct/inbox/");
-          return;
-        }
-      }
-
-      // Also intercept any click on direct message media attachment (shared posts/reels)
-      const dmLink = target.closest("a[href*='/reel' i], a[href*='/p/' i], a[href*='/tv/' i]");
-      if (
-        dmLink &&
-        isInsideInstagramMessageSurface(dmLink) &&
-        !isInsideInstagramLeftNav(dmLink) &&
-        !dmLink.closest("nav, aside, [role='navigation'], [role='tablist'], [role='tab'], header")
-      ) {
+    if (settings.instagramProtectionMode === "strict") {
+      const storyLink = target.closest(INSTAGRAM_STORY_SELECTOR);
+      if (storyLink && isInstagramStoryUrl(storyLink.href || storyLink.getAttribute("href"))) {
         if (event.cancelable) {
           event.preventDefault();
         }
         event.stopImmediatePropagation();
-        const card = getDirectMediaContainer(dmLink);
-        if (!isInsideInstagramLeftNav(card)) {
-          shroudTarget(card);
-        }
-        if (card !== dmLink && !isInsideInstagramLeftNav(dmLink)) {
-          shroudTarget(dmLink);
-        }
-        return;
+        navigateTo("https://www.instagram.com/direct/inbox/");
       }
     }
   }
@@ -1114,11 +1213,10 @@
         (rect.width === 0 && rect.height === 0) ||
         (rect.width >= 80 && rect.width <= 550 && rect.height >= 60 && rect.height <= 850);
 
-      const hasReactionButtons = Boolean(
-        current.querySelector(
-          "svg[aria-label*='Yanıtla' i], svg[aria-label*='Reply' i], svg[aria-label*='İfade' i], svg[aria-label*='React' i], svg[aria-label*='Beğen' i], svg[aria-label*='Like' i], button[aria-label*='Daha fazla' i], button[aria-label*='More' i]"
-        )
-      );
+      // The chat bubble itself (aria-roledescription="message", not localized)
+      // is the boundary: covering it would hide the sender's own words.
+      const hasReactionButtons = current.matches(INSTAGRAM_MESSAGE_SELECTOR) ||
+        Boolean(current.querySelector(INSTAGRAM_MESSAGE_SELECTOR));
 
       // Stop at the attachment boundary, before a message row or the chat panel.
       if (current !== link && (
@@ -1137,11 +1235,7 @@
       }
 
       if (current.parentElement) {
-        const parentHasReactions = Boolean(
-          current.parentElement.querySelector(
-            "svg[aria-label*='Yanıtla' i], svg[aria-label*='Reply' i], svg[aria-label*='İfade' i], svg[aria-label*='React' i]"
-          )
-        );
+        const parentHasReactions = current.parentElement.matches(INSTAGRAM_MESSAGE_SELECTOR);
         if (parentHasReactions && card !== link) {
           break;
         }
@@ -1179,17 +1273,67 @@
     const avatar = Array.from(card.querySelectorAll("img")).some((image) =>
       Number(image.getAttribute("width")) > 0 && Number(image.getAttribute("width")) <= 64
     );
-    const clip = Array.from(card.querySelectorAll(
-      "svg[aria-label='Klip' i], svg[aria-label='Clip' i], svg[aria-label='Reel' i], svg[aria-label='Reels' i]"
-    )).some((icon) => icon.closest("div[role='button']") === card);
+    const clip = Array.from(card.querySelectorAll("svg")).some((icon) =>
+      icon.closest("div[role='button']") === card && isInstagramReelsGlyph(icon)
+    );
     return preview && ((author && avatar) || clip);
+  }
+
+  function svgLeadingNumbers(svg) {
+    const data = svg.querySelector("path")?.getAttribute("d") || "";
+    return (data.match(/-?\d*\.?\d+/g) || []).slice(0, 2).map(Number);
+  }
+
+  // Recognises the Reels glyph by its geometry, compared against the left-nav
+  // Reels link when present (self-updating if Instagram redraws the icon) and
+  // against known signatures otherwise. Language independent by construction.
+  function isInstagramReelsGlyph(svg) {
+    if (!(svg instanceof SVGElement) || svg.getAttribute("viewBox") !== "0 0 24 24") {
+      return false;
+    }
+    const [x, y] = svgLeadingNumbers(svg);
+    if (!Number.isFinite(x) || !Number.isFinite(y)) {
+      return false;
+    }
+    const references = [...INSTAGRAM_REELS_GLYPH_PREFIXES];
+    const navIcon = document.querySelector("a[href^='/reels/' i] svg");
+    if (navIcon && navIcon !== svg) {
+      const navPrefix = svgLeadingNumbers(navIcon);
+      if (navPrefix.length === 2) references.push(navPrefix);
+    }
+    return references.some(([refX, refY]) =>
+      Math.abs(refX - x) <= 0.05 && Math.abs(refY - y) <= 0.05
+    );
+  }
+
+  // Posts and Reels shared in messages were sent to the user on purpose and
+  // always open on their own. Strict Mode still covers their thumbnails, so a
+  // busy group chat does not become a second feed to tap through; Balanced
+  // Mode shows them.
+  function directMessageMediaIsCovered() {
+    return settings.protectInstagram && settings.instagramProtectionMode === "strict";
+  }
+
+  function cleanDirectMessageMediaShrouds() {
+    for (const target of Array.from(document.querySelectorAll(`[${SHROUD_TARGET_ATTR}]`))) {
+      if (!target.hasAttribute("data-away-direct-media") &&
+        !(isInsideInstagramMessageSurface(target) && isDirectMediaLink(target))) {
+        continue;
+      }
+      target.querySelector(`:scope > .${SHROUD_CLASS}`)?.remove();
+      restoreShroudedTarget(target);
+    }
   }
 
   function shroudDirectMessageMedia() {
     if (!settings.protectInstagram) {
       return;
     }
-    cleanInstagramLeftNav();
+    if (!directMessageMediaIsCovered()) {
+      cleanDirectMessageMediaShrouds();
+      return;
+    }
+    // applySurfaceShrouds cleans the left rail once per pass before this runs.
     for (const card of document.querySelectorAll("div[role='button']")) {
       if (isSharedMessageCard(card)) {
         card.setAttribute("data-away-direct-media", "");
@@ -1316,10 +1460,28 @@
     })[0] || null;
   }
 
+  // LIVE result cards link to the site root and open the room by script, so
+  // they carry no /video/ path. TikTok's own result markers find them in
+  // every language; the size check leaves small avatar links alone.
+  const TIKTOK_LIVE_CARD_LINK_SELECTOR =
+    "[data-e2e='search_live-item'] a, [data-e2e='search_top-item'] a";
+
   function tikTokMediaLinks() {
-    return Array.from(document.querySelectorAll(
-      "a[href*='/video/' i], a[href*='/photo/' i]"
-    )).filter((link) => !link.closest("nav, header"));
+    // A profile's playlist cards open a sequence of videos, so they are
+    // media links too.
+    const links = new Set(Array.from(document.querySelectorAll(
+      "a[href*='/video/' i], a[href*='/photo/' i], a[href*='/playlist/' i]"
+    )).filter((link) => !link.closest("nav, header")));
+    for (const link of document.querySelectorAll(TIKTOK_LIVE_CARD_LINK_SELECTOR)) {
+      if (links.has(link) || link.closest("nav, header") || !link.querySelector("img, canvas, video")) {
+        continue;
+      }
+      const rect = link.getBoundingClientRect();
+      if (rect.width >= 100 && rect.height >= 100) {
+        links.add(link);
+      }
+    }
+    return Array.from(links);
   }
 
   function shroudTikTokMediaLinks() {
@@ -1357,7 +1519,7 @@
 
     const exactVideos = currentVideoId
       ? videos.filter((video) => {
-          const link = video.closest("a[href*='/video/' i]");
+          const link = video.closest("a[href*='/video/' i], a[href*='/photo/' i]");
           return link && rules.tikTokVideoId(link.href) === currentVideoId;
         })
       : [];
@@ -1401,7 +1563,8 @@
     )).filter((link) => !link.closest("nav, #guide, ytd-mini-guide-renderer"));
   }
 
-  function youtubeShortCard(link) {
+  // The video card (any length) that a link belongs to.
+  function youtubeMediaCard(link) {
     if (!(link instanceof Element)) return null;
     return link.closest([
       "ytd-rich-item-renderer",
@@ -1413,6 +1576,32 @@
       "yt-lockup-view-model",
       "ytd-compact-video-renderer"
     ].join(", ")) || link;
+  }
+
+  function youtubeShortCard(link) {
+    if (!(link instanceof Element)) return null;
+    const card = link.closest([
+      "ytd-rich-item-renderer",
+      "ytd-video-renderer",
+      "ytd-grid-video-renderer",
+      "ytd-reel-item-renderer",
+      "ytm-shorts-lockup-view-model",
+      "ytm-video-with-context-renderer",
+      "yt-lockup-view-model",
+      "ytd-compact-video-renderer"
+    ].join(", "));
+    if (!card) return link;
+    // A card is a Short only when its own thumbnail opens a Short. A long
+    // video whose card merely mentions a Short somewhere (a description link,
+    // a remix credit) must keep its cover visible.
+    const thumbnail = Array.from(card.querySelectorAll("a[href]")).find((anchor) =>
+      anchor.querySelector("img, yt-image, yt-thumbnail-view-model, ytd-thumbnail")
+    );
+    if (thumbnail && thumbnail !== link &&
+      rules.classifySupportedUrl(thumbnail.href) !== rules.ROUTES.YOUTUBE_SHORTS) {
+      return null;
+    }
+    return card;
   }
 
   function youtubeShortShelves() {
@@ -1438,31 +1627,99 @@
     if (!settings.protectYoutubeShorts || settings.youtubeProtectionMode !== "strict") {
       return [];
     }
+    // Strict Mode keeps long videos available, so notification thumbnails stay
+    // visible. Only a notification that links to a Short is covered. Most
+    // notifications carry no link at all; a Short opened from one of those is
+    // still stopped by the /shorts/ route guard, so no viewing loop starts.
+    const shortsCoveredByRoute = rules.shouldShroudYouTubeShorts(currentRoute, settings);
     return Array.from(document.querySelectorAll(
       "ytd-notification-renderer yt-img-shadow:not(#avatar)"
     )).filter((target) => {
-      // A known /shorts/ notification is already covered by its enclosing link.
-      if (target.closest("a[href*='/shorts/' i]")) return false;
+      const notification = target.closest("ytd-notification-renderer");
+      if (!notification?.querySelector("a[href*='/shorts/' i]")) return false;
+      // Where the route covers Shorts, the enclosing /shorts/ link card already is.
+      if (shortsCoveredByRoute && target.closest("a[href*='/shorts/' i]")) return false;
       const rect = target.getBoundingClientRect();
       return rect.width > 0 && rect.height > 0;
     });
   }
 
+  // A whole Shorts shelf is a large block: it carries the explanation, while
+  // single Shorts cards keep the compact shield icon.
+  const YOUTUBE_SHORTS_SHELF_SELECTOR = "ytd-reel-shelf-renderer, ytd-rich-shelf-renderer[is-shorts]";
+
   function shroudYouTubeTargets(targets) {
     for (const target of targets) {
       target.setAttribute(YOUTUBE_SHROUD_ATTR, "");
-      shroudTarget(target);
+      shroudTarget(target, target.matches(YOUTUBE_SHORTS_SHELF_SELECTOR));
     }
   }
 
-  function shroudYouTubeShorts() {
-    shroudYouTubeTargets(youtubeShortTargets());
+  // Debug-trace leak probe: everything Strict mode promises to keep off
+  // screen for the route the address bar shows *now* (not the route the
+  // content script last applied), so lag between the two shows up as a leak.
+  function youtubeLeakCandidates() {
+    if (!settings.protectYoutubeShorts || settings.youtubeProtectionMode !== "strict") {
+      return [];
+    }
+    const route = rules.classifySupportedUrl(window.location.href);
+    if (rules.platformForRoute(route) !== "youtube") {
+      return [];
+    }
+    const found = [];
+    // Home cards and watch recommendations count whenever they are painted,
+    // whatever the URL says: YouTube keeps the outgoing page on screen after
+    // the address has already changed.
+    for (const element of document.querySelectorAll(
+      "ytd-browse[page-subtype='home'] ytd-rich-item-renderer"
+    )) {
+      found.push({ kind: "home-item", element });
+    }
+    for (const element of document.querySelectorAll(
+      "#secondary :is(ytd-compact-video-renderer, yt-lockup-view-model, ytd-reel-shelf-renderer)"
+    )) {
+      found.push({ kind: "watch-related", element });
+    }
+    if (route !== rules.ROUTES.YOUTUBE_WATCH) {
+      for (const element of document.querySelectorAll("video")) {
+        if (!element.paused) found.push({ kind: "playing-video", element });
+      }
+    }
+    if (route !== rules.ROUTES.YOUTUBE_WATCH && route !== rules.ROUTES.YOUTUBE_SHORTS) {
+      for (const element of youtubeShortTargets()) {
+        found.push({ kind: "short", element });
+      }
+    }
+    return found;
+  }
+
+  // The grid of Home or Subscriptions.
+  const YOUTUBE_FEED_GRID_SELECTOR = [
+    "ytd-browse[page-subtype='home']:not([hidden]) ytd-rich-grid-renderer",
+    "ytd-browse[page-subtype='subscriptions']:not([hidden]) ytd-rich-grid-renderer"
+  ].join(", ");
+
+  // Signed out, or with watch history off, Home holds only a small prompt and
+  // no surface is tall enough for the explanation. Then the grid itself is
+  // covered and content.css gives it room. Its size is read from its contents,
+  // not from the grid: the room added by the cover must not change the choice,
+  // or the cover would jump between the grid and the page on every check.
+  function shortYouTubeFeedGrid() {
+    const grid = document.querySelector(YOUTUBE_FEED_GRID_SELECTOR);
+    if (!grid || grid.getBoundingClientRect().width < 300) return null;
+    const contents = grid.querySelector(":scope #contents");
+    const contentHeight = contents ? contents.getBoundingClientRect().height : 0;
+    return contentHeight < 180 ? grid : null;
   }
 
   function getYouTubeMainSurface() {
+    const shortGrid = shortYouTubeFeedGrid();
+    if (shortGrid) return shortGrid;
     const candidates = Array.from(document.querySelectorAll([
       "ytd-browse[page-subtype='home'] ytd-rich-grid-renderer",
       "ytd-browse[page-subtype='home'] #contents",
+      "ytd-browse[page-subtype='subscriptions'] ytd-rich-grid-renderer",
+      "ytd-browse[page-subtype='subscriptions'] #contents",
       "ytd-two-column-browse-results-renderer #primary",
       "main",
       "[role='main']"
@@ -1555,7 +1812,7 @@
     for (const link of document.querySelectorAll("a[href]")) {
       const linkedId = rules.youtubeVideoId(link.href);
       if (!linkedId || !currentId || linkedId === currentId) continue;
-      const target = youtubeShortCard(link);
+      const target = youtubeMediaCard(link);
       if (target) target.setAttribute(YOUTUBE_RELATED_MEDIA_ATTR, "");
     }
     pauseYouTubeMedia(primary);
@@ -1563,7 +1820,7 @@
 
   function disableYouTubeAutoplay() {
     const toggle = document.querySelector(
-      ".ytp-autonav-toggle-button[aria-checked='true'], button[aria-label*='Autoplay' i][aria-pressed='true']"
+      ".ytp-autonav-toggle-button[aria-checked='true']"
     );
     if (toggle instanceof HTMLElement) {
       try {
@@ -1598,9 +1855,12 @@
 
   function clearYouTubeDocumentState() {
     for (const attribute of [
+      "data-away-youtube-protected",
+      "data-away-youtube-strict",
       "data-away-youtube-home-covered",
       "data-away-youtube-focused-short",
-      "data-away-youtube-strict-watch",
+      "data-away-youtube-single-watch",
+      "data-away-youtube-playlist",
       "data-away-youtube-watch-classifying",
       "data-away-youtube-intentional-grid"
     ]) {
@@ -1614,20 +1874,35 @@
   function applySurfaceShrouds() {
     const onYouTube = rules.platformForRoute(currentRoute) === "youtube";
     if (onYouTube) {
-      const homeCovered = rules.shouldCoverYouTubeHome(currentRoute, settings);
+      // Home (both modes) and Subscriptions (Strict Mode) are covered whole.
+      const homeCovered = rules.shouldCoverYouTubeHome(currentRoute, settings) ||
+        rules.shouldCoverYouTubeSubscriptions(currentRoute, settings);
       const shortsShrouded = rules.shouldShroudYouTubeShorts(currentRoute, settings);
       const intentionalGrid = rules.shouldAllowIntentionalYouTubeShorts(currentRoute, settings);
       const focusedShort = currentRoute === rules.ROUTES.YOUTUBE_WATCH &&
         settings.protectYoutubeShorts && settings.youtubeProtectionMode === "balanced" &&
         youtubeWatchClassification === "short";
-      const strictWatch = currentRoute === rules.ROUTES.YOUTUBE_WATCH &&
-        settings.protectYoutubeShorts && settings.youtubeProtectionMode === "strict" &&
-        youtubeWatchClassification === "video";
+      // A long video plays on its own in both modes: nothing follows it.
+      const singleWatch = currentRoute === rules.ROUTES.YOUTUBE_WATCH &&
+        settings.protectYoutubeShorts && youtubeWatchClassification === "video";
       const notificationTargets = youtubeStrictNotificationMediaTargets();
 
+      document.documentElement.toggleAttribute(
+        "data-away-youtube-protected",
+        settings.protectYoutubeShorts
+      );
+      document.documentElement.toggleAttribute(
+        "data-away-youtube-strict",
+        settings.protectYoutubeShorts && settings.youtubeProtectionMode === "strict"
+      );
       document.documentElement.toggleAttribute("data-away-youtube-home-covered", homeCovered);
       document.documentElement.toggleAttribute("data-away-youtube-focused-short", focusedShort);
-      document.documentElement.toggleAttribute("data-away-youtube-strict-watch", strictWatch);
+      document.documentElement.toggleAttribute("data-away-youtube-single-watch", singleWatch);
+      document.documentElement.toggleAttribute(
+        "data-away-youtube-playlist",
+        currentRoute === rules.ROUTES.YOUTUBE_WATCH &&
+          new URLSearchParams(window.location.search).has("list")
+      );
       document.documentElement.toggleAttribute("data-away-youtube-intentional-grid", intentionalGrid);
 
       if (!focusedShort) cleanYouTubeFocusedState();
@@ -1668,7 +1943,7 @@
         cleanYouTubeShrouds((target) => retainedTargets.has(target));
         shroudYouTubeTargets(notificationTargets);
       }
-      if (strictWatch) disableYouTubeAutoplay();
+      if (singleWatch) disableYouTubeAutoplay();
       restorePageScrolling();
       return;
     }
@@ -1677,6 +1952,10 @@
     const coveredTikTok = tikTokSurfaceIsCovered();
     const shroudTikTokMedia = rules.shouldShroudTikTokMedia(currentRoute, settings);
     const focusedTikTokVideo = tikTokFocusedVideoIsOpen();
+    document.documentElement.toggleAttribute(
+      "data-away-tiktok-strict",
+      onTikTok && settings.protectTikTok && settings.tiktokProtectionMode === "strict"
+    );
     document.documentElement.toggleAttribute("data-away-tiktok-covered", coveredTikTok);
     document.documentElement.toggleAttribute("data-away-tiktok-focused-video", focusedTikTokVideo);
     document.documentElement.toggleAttribute(
@@ -1753,7 +2032,7 @@
       cleanInstagramLeftNav();
       getInstagramFlyoutInfo();
       getInstagramFloatingMessagesInfo();
-      shroudDirectMessageMedia();
+      // Direct-message media is shrouded once, at the end of every branch below.
       if (instagramStrictProtectionEnabled) {
         shroudInstagramStoryLinks();
         shroudInstagramNotificationMedia();
@@ -1763,12 +2042,23 @@
       }
     }
 
+    if (currentRoute === rules.ROUTES.INDIVIDUAL_POST && settings.protectInstagram) {
+      // One Post or Reel opens on its own; only the grid that would chain into
+      // more posts ("More posts from ...") is covered.
+      const morePosts = new Set(instagramMorePostsLinks());
+      cleanInstagramGridShrouds((target) => morePosts.has(target));
+      for (const link of morePosts) {
+        shroudTarget(link);
+      }
+      markInstagramViewerStepButtons();
+      shroudDirectMessageMedia();
+      applyExploreCurtain();
+      restorePageScrolling();
+      return;
+    }
+
     if (balancedProfileIsOpen()) {
-      // Clear Strict-mode /p/ covers, preserve any existing Reel covers, then
-      // protect newly mounted Reel cells. This avoids a remove/re-add mutation
-      // loop while Instagram updates profile grids as an SPA.
-      cleanBalancedProfilePostShrouds();
-      shroudProfileGridLinks();
+      cleanInstagramGridShrouds(() => false);
       shroudDirectMessageMedia();
       applyExploreCurtain();
       restorePageScrolling();
@@ -1825,13 +2115,12 @@
 
     lastInterventionToken = token;
     try {
-      const stored = rules.normalizeSettings(await extensionApi.storage.local.get(null));
-      const updates = rules.incrementInterventionCounters(stored, rules.platformForRoute(reason));
-
-      settings = { ...stored, ...updates };
-      if (isExtensionContextValid()) {
-        await extensionApi.storage.local.set(updates);
-      }
+      // The background script records it, so stops from several tabs at the
+      // same moment are all counted. Settings are never rewritten from here.
+      await extensionApi.runtime.sendMessage({
+        type: "away-record-intervention",
+        platform: rules.platformForRoute(reason)
+      });
     } catch {
       // Ignored if extension context is invalidated
     }
@@ -1884,13 +2173,13 @@
       return {
         leaveKey: "leaveTikTok",
         destinationKey: "goToTikTokHome",
-        destinationUrl: "https://www.tiktok.com/"
+        destinationUrl: "https://www.tiktok.com/messages"
       };
     }
     return {
       leaveKey: "leaveYouTube",
       destinationKey: "goToYouTubeHome",
-      destinationUrl: "https://www.youtube.com/"
+      destinationUrl: "https://www.youtube.com/feed/you"
     };
   }
 
@@ -1985,6 +2274,23 @@
       );
       confirmButton.type = "button";
       confirmButton.addEventListener("click", disableCurrentProtection);
+      // As in the menu: "Turn off" only works after a short wait, so an
+      // impulse to keep scrolling can pass.
+      let remaining = 5;
+      const renderConfirm = () => {
+        confirmButton.disabled = remaining > 0;
+        confirmButton.textContent = remaining > 0
+          ? message("popupDisableWait").replace("{seconds}", String(remaining))
+          : message("confirmDisableButton");
+      };
+      renderConfirm();
+      const countdown = window.setInterval(() => {
+        remaining -= 1;
+        renderConfirm();
+        if (remaining <= 0 || !confirmButton.isConnected) {
+          window.clearInterval(countdown);
+        }
+      }, 1000);
 
       actions.append(keepButton, confirmButton);
       keepButton.focus();
@@ -2041,7 +2347,7 @@
 
   function isInstagramFlyoutToggle(target) {
     // The left-nav entries (notifications, search) that open Instagram's
-    // slide-in side panels, matched by their accessible names in both locales.
+    // slide-in side panels.
     if (!(target instanceof Element)) {
       return false;
     }
@@ -2063,63 +2369,30 @@
       return false;
     }
 
-    const candidates = [
-      target.getAttribute("aria-label"),
-      target.getAttribute("title"),
-      control.getAttribute("aria-label"),
-      control.getAttribute("title"),
-      target.closest("svg")?.getAttribute("aria-label"),
-      control.querySelector("svg")?.getAttribute("aria-label"),
-      control.textContent
-    ];
-
-    const labels = candidates
-      .filter((s) => typeof s === "string" && s.trim().length > 0)
-      .map((s) => s.trim().toLocaleLowerCase());
-
-    const keywords = [
-      "notifications",
-      "bildirimler",
-      "bildirim",
-      "activity",
-      "hareketler",
-      "etkinlik",
-      "beğenmeler",
-      "search",
-      "ara",
-      "arama",
-      "mesajlar",
-      "mesaj",
-      "messages",
-      "direct",
-      "sohbet"
-    ];
-
-    if (labels.some((label) => keywords.some((keyword) => label === keyword || (label.length < 35 && label.includes(keyword))))) {
-      return true;
-    }
-
     if (target.closest("[data-away-messages='true']")) {
       return true;
     }
 
-    if (target.closest("nav, aside, [role='navigation']")) {
-      const link = target.closest("a");
-      if (link) {
-        const href = (link.getAttribute("href") || "").toLowerCase();
-        if (
-          href.includes("notifications") ||
-          href.includes("bildirim") ||
-          href.includes("activity") ||
-          href.includes("search") ||
-          href.includes("direct")
-        ) {
-          return true;
-        }
-      }
+    // Left-rail entries are told apart by destination, never by label: Search
+    // is the /explore/ link, Messages a /direct/ link, and in-place panels
+    // (Notifications, Create, More) are "#" links or link-less buttons. Only
+    // the rail itself counts, so feed and profile links never match.
+    const sidebarRight = getInstagramSidebarRight();
+    const controlRect = control.getBoundingClientRect();
+    if (controlRect.left >= sidebarRight || control.closest("main, [role='main']")) {
+      return false;
     }
-
-    return false;
+    const rawHref = control.getAttribute("href");
+    if (rawHref === null || rawHref === "#") {
+      return true;
+    }
+    let path = "";
+    try {
+      path = new URL(rawHref, window.location.origin).pathname.toLowerCase();
+    } catch {
+      return false;
+    }
+    return path === "/explore/" || path === "/explore" || path.startsWith("/direct/");
   }
 
   function isInsideInstagramNavOrFlyout(target) {
@@ -2245,16 +2518,20 @@
   }
 
   function getInstagramFlyoutInfo() {
+    return cachedForPass("flyout", measureInstagramFlyoutInfo);
+  }
+
+  function measureInstagramFlyoutInfo() {
     const visibleDialogs = getVisibleModalDialogs();
     if (visibleDialogs.length > 0) {
+      // A tall dialog docked beside the left rail is a side panel; a centred
+      // modal (post viewer, menus) is not. Geometry only, no wording.
       const notificationDialog = visibleDialogs.find((dialog) => {
         const rect = dialog.getBoundingClientRect();
-        const text = (dialog.textContent || "").trim();
         return rect.left >= 40 &&
           rect.right <= 700 &&
           rect.width >= 260 &&
-          rect.height >= window.innerHeight * 0.4 &&
-          INSTAGRAM_NOTIFICATION_PANEL_TEXT_PATTERN.test(text);
+          rect.height >= window.innerHeight * 0.4;
       });
       if (notificationDialog) {
         activateInstagramFlyoutPanel(notificationDialog);
@@ -2271,141 +2548,73 @@
     // Flyout drawers (Search and Notifications) are rendered outside <main> and outside <nav>.
     // They slide in from the left, positioned between left: 50px and 150px with width 280px to 550px.
 
-    // 1. Search input in left search drawer
-    const searchInputs = document.querySelectorAll(
-      "input[placeholder*='Ara' i], input[placeholder*='Search' i], input[aria-label*='Search' i], input[aria-label*='Ara' i]"
+    // Side panels are found from structural anchors only (no wording):
+    // a search input, or Instagram links, rendered outside main/nav inside a
+    // tall block docked beside the left rail.
+    const outsideContent = (node) => !node.closest(
+      "main, [role='main'], nav, aside, [role='navigation'], [data-away-messages='true']"
     );
-    for (const input of searchInputs) {
-      const rect = input.getBoundingClientRect();
-      // If it's a top search bar inside main (rect.top < 150), it's the explore header (handled by getExploreTopHeaderBottom), not a flyout drawer
-      if (input.closest("main, [role='main']") && rect.top < 150) {
+    const dockedPanelFor = (anchor) => {
+      let host = anchor.parentElement;
+      let panel = null;
+      while (host && host !== document.body && host !== document.documentElement) {
+        const hostRect = host.getBoundingClientRect();
+        if (
+          hostRect.left >= 0 &&
+          hostRect.left <= 150 &&
+          hostRect.width >= 240 &&
+          hostRect.width <= 550 &&
+          hostRect.height >= window.innerHeight * 0.4 &&
+          !host.querySelector("main, nav, aside, [role='navigation']")
+        ) {
+          panel = host;
+        }
+        host = host.parentElement;
+      }
+      return panel;
+    };
+    const openPanel = (panel, anchorRight) => {
+      activateInstagramFlyoutPanel(panel);
+      const panelRect = panel.getBoundingClientRect();
+      return {
+        isOpen: true,
+        element: panel,
+        right: Math.max(Math.round(panelRect.right), Math.round(anchorRight), 470)
+      };
+    };
+
+    // 1. Search drawer: its text input.
+    for (const input of document.querySelectorAll(INSTAGRAM_SEARCH_INPUT_SELECTOR)) {
+      if (!outsideContent(input)) {
         continue;
       }
-      if (rect.left >= 40 && rect.left < 500 && rect.width > 50) {
-        let host = input.parentElement;
-        let drawerPanel = null;
-        while (host && host !== document.body && host !== document.documentElement) {
-          const hr = host.getBoundingClientRect();
-          if (
-            hr.width >= 240 &&
-            hr.width <= 550 &&
-            hr.height >= window.innerHeight * 0.4 &&
-            !host.querySelector("main")
-          ) {
-            drawerPanel = host;
-          }
-          host = host.parentElement;
-        }
-        const activeDrawer = drawerPanel || input.closest("div[style*='width']") || input.parentElement;
-        if (activeDrawer) {
-          activateInstagramFlyoutPanel(activeDrawer);
-          const dRect = activeDrawer.getBoundingClientRect();
-          return {
-            isOpen: true,
-            element: activeDrawer,
-            right: Math.max(Math.round(dRect.right), Math.round(rect.right) + 40, 470)
-          };
-        }
+      const rect = input.getBoundingClientRect();
+      if (rect.width <= 50 || rect.left < 40 || rect.left >= 500) {
+        continue;
+      }
+      const panel = dockedPanelFor(input) || input.closest("div[style*='width']") || input.parentElement;
+      if (panel) {
+        return openPanel(panel, rect.right + 40);
       }
     }
 
-    // 2. Notifications / Activity drawer detection:
-    // When the drawer is open, it contains headings or notification text strictly outside main and nav
-    const drawerKeywords = [
-      "bildirimler",
-      "notifications",
-      "bildirim",
-      "activity",
-      "hareketler",
-      "filtrele",
-      "filter",
-      "yorumlar",
-      "comments",
-      "takipler",
-      "follows",
-      "takipçiler",
-      "followers",
-      "bahsetmeler",
-      "mentions",
-      "doğrulanmış",
-      "verified",
-      "bu hafta",
-      "this week",
-      "bu ay",
-      "this month",
-      "bugün",
-      "today",
-      "dün",
-      "yesterday",
-      "daha önce",
-      "earlier",
-      "önceki",
-      "istekler",
-      "requests",
-      "tüm bildirimler",
-      "all notifications",
-      "seni takip etmeye başladı",
-      "started following you",
-      "fotoğrafını beğendi",
-      "liked your photo"
-    ];
-
-    const textNodes = document.querySelectorAll(
-      "span, div, h1, h2, h3, p, a, button, [role='heading'], [role='button']"
-    );
-    for (const node of textNodes) {
-      // Must be strictly outside main and outside the static left sidebar
-      if (node.closest("main, [role='main']") || node.closest("nav, aside, [role='navigation']")) {
+    // 2. Notifications drawer: profile/post links outside main and the rail.
+    let inspectedLinks = 0;
+    for (const link of document.querySelectorAll("a[href^='/']")) {
+      if (!outsideContent(link)) {
         continue;
       }
-
-      const rect = node.getBoundingClientRect();
-      if (rect.left < 0 || rect.left > 550 || rect.width === 0 || rect.height === 0) {
+      const rect = link.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0 || rect.left < 40 || rect.left > 550) {
         continue;
       }
-
-      const text = (node.textContent || "").trim().toLowerCase();
-      if (!text) {
-        continue;
+      inspectedLinks += 1;
+      if (inspectedLinks > 40) {
+        break;
       }
-
-      const matchesKeyword =
-        drawerKeywords.includes(text) ||
-        (text.length < 80 && drawerKeywords.some((kw) => text.includes(kw)));
-
-      if (matchesKeyword) {
-        const style = window.getComputedStyle(node);
-        if (style.display !== "none" && style.visibility !== "hidden" && style.opacity !== "0") {
-          let panel = node;
-          let topDrawerPanel = null;
-          while (
-            panel.parentElement &&
-            panel.parentElement !== document.body &&
-            panel.parentElement !== document.documentElement
-          ) {
-            const pRect = panel.parentElement.getBoundingClientRect();
-            if (
-              pRect.left >= 0 &&
-              pRect.left <= 150 &&
-              pRect.width >= 280 &&
-              pRect.width <= 550 &&
-              pRect.height >= window.innerHeight * 0.4 &&
-              !panel.parentElement.querySelector("main, nav, aside, [role='navigation']")
-            ) {
-              topDrawerPanel = panel.parentElement;
-            }
-            panel = panel.parentElement;
-          }
-          if (topDrawerPanel) {
-            activateInstagramFlyoutPanel(topDrawerPanel);
-            const pRect = topDrawerPanel.getBoundingClientRect();
-            return {
-              isOpen: true,
-              element: topDrawerPanel,
-              right: Math.max(Math.round(pRect.right), Math.round(rect.right), 470)
-            };
-          }
-        }
+      const panel = dockedPanelFor(link);
+      if (panel) {
+        return openPanel(panel, rect.right);
       }
     }
 
@@ -2415,7 +2624,20 @@
     return { isOpen: false, right: 0, element: null };
   }
 
+  function isPinnedToViewport(element) {
+    for (let node = element; node && node !== document.body; node = node.parentElement) {
+      if (window.getComputedStyle(node).position === "fixed") {
+        return true;
+      }
+    }
+    return false;
+  }
+
   function getInstagramFloatingMessagesInfo() {
+    return cachedForPass("messages", measureInstagramFloatingMessagesInfo);
+  }
+
+  function measureInstagramFloatingMessagesInfo() {
     if (rules.platformForRoute(currentRoute) !== "instagram") {
       return { isOpen: false, element: null, rect: null };
     }
@@ -2477,65 +2699,30 @@
       return floatingPanel;
     }
 
-    // 1. Search by SVG aria-labels or title attributes in floating messages widget
-    const svgSelectors = [
-      "svg[aria-label*='Yeni mesaj' i]",
-      "svg[aria-label*='New message' i]",
-      "svg[aria-label*='Mesaj' i]",
-      "svg[aria-label*='Message' i]",
-      "svg[aria-label*='Direct' i]",
-      "svg[aria-label*='Sohbet' i]",
-      "svg[aria-label*='Chat' i]"
+    // The floating Messages widget is pinned to the bottom-right corner in
+    // every language. Hit-test a few points there instead of reading labels or
+    // walking the whole document; ignore our own covers and curtains.
+    const ownLayers = `.${SHROUD_CLASS}, #${EXPLORE_CURTAIN_ID}, #${OVERLAY_ID}`;
+    const probePoints = [
+      [window.innerWidth - 60, window.innerHeight - 30],
+      [window.innerWidth - 150, window.innerHeight - 40],
+      [window.innerWidth - 240, window.innerHeight - 30]
     ];
-
-    for (const sel of svgSelectors) {
-      for (const svg of document.querySelectorAll(sel)) {
-        const panel = findHostFloatingPanel(svg);
-        if (panel) {
-          return setupMessagesPanel(panel);
-        }
-      }
-    }
-
-    // 2. Search by input / textarea / textbox used in direct message threads
-    const inputSelectors = [
-      "input[placeholder*='Mesaj' i]",
-      "textarea[placeholder*='Mesaj' i]",
-      "div[aria-label*='Mesaj' i]",
-      "div[aria-label*='Message' i]",
-      "input[placeholder*='Message' i]",
-      "textarea[placeholder*='Message' i]",
-      "[role='textbox'][aria-label*='Mesaj' i]",
-      "[role='textbox'][aria-label*='Message' i]"
-    ];
-
-    for (const sel of inputSelectors) {
-      for (const input of document.querySelectorAll(sel)) {
-        const panel = findHostFloatingPanel(input);
-        if (panel) {
-          return setupMessagesPanel(panel);
-        }
-      }
-    }
-
-    // 3. Search by text "Mesajlar" or "Messages" in the bottom-right corner
-    const textNodes = document.querySelectorAll("button, [role='button'], span, div, p");
-    for (const node of textNodes) {
-      if (node.children.length > 3) {
+    for (const [x, y] of probePoints) {
+      if (x < 0 || y < 0) {
         continue;
       }
-      const text = (node.textContent || "").trim();
+      const hit = document.elementFromPoint(x, y);
+      if (!hit || hit.closest(ownLayers)) {
+        continue;
+      }
+      const panel = findHostFloatingPanel(hit);
       if (
-        text === "Mesajlar" ||
-        text === "Messages" ||
-        text === "Direct" ||
-        text.startsWith("Mesajlar") ||
-        text.startsWith("Messages")
+        panel &&
+        isPinnedToViewport(panel) &&
+        panel.querySelector("[role='button'], [role='textbox'], [contenteditable='true'], a[href]")
       ) {
-        const panel = findHostFloatingPanel(node);
-        if (panel) {
-          return setupMessagesPanel(panel);
-        }
+        return setupMessagesPanel(panel);
       }
     }
 
@@ -2584,6 +2771,68 @@
     }
   }
 
+  // Instagram's post viewer steps through the whole profile (or Saved list)
+  // with edge arrows and the arrow keys, Reels included: a feed inside the
+  // viewer. One item opens at a time, so the stepping is removed. The edge
+  // arrows sit in the viewer dialog, outside the post itself and against the
+  // viewport edge; a carousel's own arrows are inside the post and stay.
+  const INSTAGRAM_VIEWER_STEP_ATTR = "data-away-instagram-viewer-step";
+
+  function instagramPostViewer() {
+    return Array.from(document.querySelectorAll("[role='dialog']")).find((dialog) =>
+      dialog.querySelector("article")
+    ) || null;
+  }
+
+  function markInstagramViewerStepButtons() {
+    const viewer = instagramPostViewer();
+    if (!viewer) {
+      return;
+    }
+    const post = viewer.querySelector("article");
+    for (const button of viewer.querySelectorAll("button, [role='button']")) {
+      if (button.hasAttribute(INSTAGRAM_VIEWER_STEP_ATTR) || post.contains(button)) {
+        continue;
+      }
+      const rect = button.getBoundingClientRect();
+      const nearEdge = rect.left < 120 || rect.right > window.innerWidth - 120;
+      const midHeight = rect.top > window.innerHeight * 0.25 && rect.bottom < window.innerHeight * 0.75;
+      if (rect.width > 0 && rect.width < 80 && rect.height < 80 && nearEdge && midHeight) {
+        button.setAttribute(INSTAGRAM_VIEWER_STEP_ATTR, "");
+      }
+    }
+  }
+
+  function handleInstagramViewerStepKey(event) {
+    if (
+      (event.key !== "ArrowRight" && event.key !== "ArrowLeft") ||
+      !settings.protectInstagram ||
+      currentRoute !== rules.ROUTES.INDIVIDUAL_POST ||
+      isEditableTarget(event.target) ||
+      !instagramPostViewer()
+    ) {
+      return;
+    }
+    event.stopImmediatePropagation();
+    if (event.cancelable) {
+      event.preventDefault();
+    }
+  }
+
+  // A covered card still holds its link, so the browser's own link menu
+  // ("Open link in new tab") and dragging the link to the tab bar would open
+  // it in a fresh tab, where it no longer looks covered. Covered items get no
+  // link menu and cannot be dragged.
+  function handleCoveredLinkEscape(event) {
+    if (!eventTargetsShroudedElement(event)) {
+      return;
+    }
+    if (event.cancelable) {
+      event.preventDefault();
+    }
+    event.stopImmediatePropagation();
+  }
+
   function isEditableTarget(target) {
     return target instanceof Element && Boolean(
       target.closest('input, textarea, select, [contenteditable="true"], [role="textbox"]')
@@ -2620,13 +2869,12 @@
       return false;
     }
 
-    const accessibleName = control.getAttribute("aria-label") || control.getAttribute("title") || "";
     const markers = [
       control.getAttribute("data-e2e"),
       ...Array.from(control.querySelectorAll("[data-e2e]"), (element) => element.getAttribute("data-e2e"))
     ];
 
-    if (markers.some((marker) => rules.isTikTokNavigationControlDescriptor(marker, accessibleName))) {
+    if (markers.some((marker) => rules.isTikTokNavigationControlDescriptor(marker))) {
       return true;
     }
 
@@ -2965,8 +3213,7 @@
     if (!settings.protectYoutubeShorts || currentRoute !== rules.ROUTES.YOUTUBE_WATCH) {
       return false;
     }
-    return youtubeWatchClassification === "short" ||
-      (settings.youtubeProtectionMode === "strict" && youtubeWatchClassification === "video");
+    return youtubeWatchClassification === "short" || youtubeWatchClassification === "video";
   }
 
   function isYouTubeNavigationControl(target) {
@@ -2974,10 +3221,8 @@
     return Boolean(target.closest([
       ".ytp-next-button",
       ".ytp-prev-button",
-      "button[aria-label*='Next video' i]",
-      "button[aria-label*='Previous video' i]",
-      "button[aria-label*='Sonraki video' i]",
-      "button[aria-label*='Önceki video' i]"
+      "#navigation-button-up",
+      "#navigation-button-down"
     ].join(", ")));
   }
 
@@ -2985,11 +3230,6 @@
     if (youtubeSingleVideoProtectionActive() && isYouTubeNavigationControl(event.target)) {
       preventCoveredGesture(event);
     }
-  }
-
-  function isStrictTikTokVideoUrl(value) {
-    return settings.protectTikTok && settings.tiktokProtectionMode === "strict" &&
-      rules.classifySupportedUrl(value) === rules.ROUTES.TIKTOK_VIDEO;
   }
 
   function isDifferentFocusedTikTokVideoUrl(value) {
@@ -3015,19 +3255,81 @@
       preventCoveredGesture(event);
       return;
     }
-    if (link && isStrictTikTokVideoUrl(link.href)) {
-      if (event.type === "pointerdown" || event.type === "mousedown") {
-        document.documentElement.setAttribute("data-away-tiktok-covered", "");
-        pauseTikTokMedia();
-        return;
-      }
+    // Strict Mode: no video opens, so a video link is never followed.
+    if (linkedRoute === rules.ROUTES.TIKTOK_VIDEO &&
+      settings.tiktokProtectionMode === "strict") {
       preventCoveredGesture(event);
-      window.location.assign("https://www.tiktok.com/messages");
     }
   }
 
+  // Layout probes (side panel, Messages widget, left-rail width) are asked
+  // for from several steps of one pass. Within a pass they cannot change in
+  // a way that matters, so each is measured once per pass and route. Outside
+  // a pass (event handlers) they are always measured fresh.
+  let passCache = null;
+
+  function cachedForPass(key, compute) {
+    if (!passCache) {
+      return compute();
+    }
+    const cacheKey = `${key}:${currentRoute}`;
+    if (!passCache.has(cacheKey)) {
+      passCache.set(cacheKey, compute());
+    }
+    return passCache.get(cacheKey);
+  }
+
   function applyRouteState() {
-    if (!isExtensionContextValid()) {
+    passCache = new Map();
+    try {
+      trace.time("applyRouteState", applyRouteStateNow);
+      pauseShroudedMedia();
+    } finally {
+      passCache = null;
+    }
+  }
+
+  // Catches media that started before its cover attached; the capture-phase
+  // "play" listener handles every later restart.
+  function pauseShroudedMedia() {
+    for (const media of document.querySelectorAll(`[${SHROUD_TARGET_ATTR}] video`)) {
+      if (!media.paused) {
+        try {
+          media.pause();
+        } catch {}
+      }
+    }
+  }
+
+  // The person (or highlight) a story URL belongs to:
+  // /stories/<username>/<id>/ or /stories/highlights/<id>/.
+  function instagramStoryOwner(pathname) {
+    const segments = pathname.split("/").filter(Boolean);
+    if (segments[0] !== "stories" || !segments[1]) {
+      return null;
+    }
+    return segments[1] === "highlights"
+      ? `highlights/${segments[2] || ""}`
+      : segments[1].toLowerCase();
+  }
+
+  // Hides the page until the replacement page loads, so the blocked item is
+  // not seen or heard while Instagram is still showing it.
+  function leaveInstagramFor(url) {
+    document.documentElement.setAttribute("data-away-redirecting", "");
+    for (const media of document.querySelectorAll("video, audio")) {
+      try {
+        media.pause();
+      } catch {}
+    }
+    removeSurfaceShrouds();
+    removeOverlay();
+    // Replace, so the Back button does not lead into the blocked item again.
+    startRedirect(url);
+  }
+
+  function applyRouteStateNow() {
+    if (!isExtensionContextValid() || redirectIsPending()) {
       return;
     }
     const nextRoute = rules.classifySupportedUrl(window.location.href);
@@ -3037,24 +3339,34 @@
       document.documentElement.setAttribute("data-away-youtube-watch-classifying", "");
       pauseYouTubeMedia();
       if (settings.youtubeProtectionMode === "balanced" && videoId) {
-        window.location.replace(
+        startRedirect(
           `${window.location.origin}/watch?v=${encodeURIComponent(videoId)}&away_focused=1`
         );
       } else {
-        window.location.replace("https://www.youtube.com/feed/subscriptions");
+        startRedirect(YOUTUBE_SAFE_URL);
       }
       return;
     }
-    if (
-      settings.protectTikTok && settings.tiktokProtectionMode === "strict" &&
-      nextRoute === rules.ROUTES.TIKTOK_VIDEO
-    ) {
-      document.documentElement.setAttribute("data-away-tiktok-redirecting", "");
-      window.location.replace("https://www.tiktok.com/messages");
+    if (settings.protectTikTok && settings.tiktokProtectionMode === "strict" &&
+      nextRoute === rules.ROUTES.TIKTOK_VIDEO) {
+      // Strict Mode opens no TikTok video, not even one sent in a message.
+      void incrementInterventionCount(nextRoute);
+      document.documentElement.setAttribute("data-away-redirecting", "");
+      pauseTikTokMedia();
+      startRedirect(TIKTOK_SAFE_URL);
       return;
     }
-    document.documentElement.removeAttribute("data-away-tiktok-redirecting");
+    document.documentElement.removeAttribute("data-away-redirecting");
+    const previousRoute = currentRoute;
+    const previousLocation = lastLocation;
     const routeChanged = nextRoute !== currentRoute || window.location.href !== lastLocation;
+    if (routeChanged) {
+      trace.log("route-applied", {
+        from: currentRoute,
+        to: nextRoute,
+        sinceUrlChange: trace.sinceUrlChange()
+      });
+    }
     currentRoute = nextRoute;
     lastLocation = window.location.href;
 
@@ -3091,7 +3403,7 @@
       if (youtubeWatchClassification === "short" &&
         settings.youtubeProtectionMode === "strict") {
         void incrementInterventionCount(rules.ROUTES.YOUTUBE_SHORTS);
-        window.location.replace("https://www.youtube.com/feed/subscriptions");
+        startRedirect(YOUTUBE_SAFE_URL);
         return;
       }
       if (youtubeWatchClassification === "short" &&
@@ -3105,21 +3417,24 @@
           currentUrl.searchParams.delete("index");
           currentUrl.searchParams.delete("start_radio");
           currentUrl.searchParams.set("away_focused", "1");
-          window.location.replace(currentUrl.href);
+          startRedirect(currentUrl.href);
           return;
         }
       }
-      if (youtubeWatchClassification === "video" &&
-        settings.youtubeProtectionMode === "strict") {
+      if (youtubeWatchClassification === "video") {
         const currentUrl = new URL(window.location.href);
-        if (currentUrl.searchParams.has("list")) {
-          // Strict mode permits the deliberately selected long-form video but
-          // not a playlist-driven automatic continuation. Keep useful query
-          // data such as a shared timestamp while dropping queue context.
+        const list = currentUrl.searchParams.get("list") || "";
+        // Strict Mode drops every playlist; Balanced Mode keeps a playlist the
+        // user chose but drops a Mix (list ID "RD…"), which YouTube generates
+        // and extends without end.
+        if (list && (settings.youtubeProtectionMode === "strict" ||
+          list.startsWith("RD") || currentUrl.searchParams.has("start_radio"))) {
+          // Keep useful query data such as a shared timestamp while dropping
+          // the queue context.
           currentUrl.searchParams.delete("list");
           currentUrl.searchParams.delete("index");
           currentUrl.searchParams.delete("start_radio");
-          window.location.replace(currentUrl.href);
+          startRedirect(currentUrl.href);
           return;
         }
       }
@@ -3137,70 +3452,62 @@
       removeOverlay();
     }
 
-    const balancedIndividualPost =
-      currentRoute === rules.ROUTES.INDIVIDUAL_POST &&
-      settings.protectInstagram &&
-      settings.instagramProtectionMode === "balanced";
-    if (balancedIndividualPost) {
-      const mediaKind = getInstagramIndividualPostMetadataKind();
-      if (mediaKind === "reel") {
-        setInstagramPostProbeActive(false);
-        void incrementInterventionCount(rules.ROUTES.REELS);
-        navigateTo("https://www.instagram.com/direct/inbox/");
-        return;
-      }
-      if (mediaKind === "unknown") {
-        setInstagramPostProbeActive(true);
-        applySurfaceShrouds();
-        return;
-      }
-    }
-    setInstagramPostProbeActive(false);
+    const instagramStrict = settings.protectInstagram &&
+      settings.instagramProtectionMode === "strict";
 
-    // Reels and direct post routes are exited on entry instead of being covered: redirect the
-    // tab to the Instagram inbox, a safe intentional surface.
+    // The Reels feed (/reels/) is exited on entry. Instagram serves every Reel
+    // link (/reel/ID) through that feed viewer, so in Balanced Mode a Reel the
+    // tab was opened with (a shared link) is shown alone in the post viewer
+    // (/p/ID) instead. Reaching /reels/ from inside Instagram (the Reels tab)
+    // is the feed itself and leaves for the inbox. Strict Mode opens no Reel.
     if (currentRoute === rules.ROUTES.REELS && settings.protectInstagram) {
       if (routeChanged) {
         void incrementInterventionCount(currentRoute);
       }
-      navigateTo("https://www.instagram.com/direct/inbox/");
+      const shortcode = rules.instagramMediaShortcode(window.location.href);
+      const openedWithThisReel = window.location.pathname === PAGE_ENTRY_PATHNAME;
+      leaveInstagramFor(!instagramStrict && shortcode && openedWithThisReel
+        ? `https://www.instagram.com/p/${encodeURIComponent(shortcode)}/`
+        : INSTAGRAM_SAFE_URL);
       return;
     }
 
-    if (
-      currentRoute === rules.ROUTES.STORIES &&
-      settings.protectInstagram &&
-      settings.instagramProtectionMode === "strict"
-    ) {
+    // Strict Mode: no single post or Reel and no story opens, not even one
+    // sent in a message. Only messages stay open.
+    if (instagramStrict &&
+      (currentRoute === rules.ROUTES.INDIVIDUAL_POST || currentRoute === rules.ROUTES.STORIES)) {
       if (routeChanged) {
         void incrementInterventionCount(currentRoute);
       }
-      navigateTo("https://www.instagram.com/direct/inbox/");
+      leaveInstagramFor(INSTAGRAM_SAFE_URL);
       return;
     }
 
-    if (
-      currentRoute === rules.ROUTES.INDIVIDUAL_POST &&
-      settings.protectInstagram &&
-      settings.instagramProtectionMode === "strict"
-    ) {
-      if (routeChanged) {
+    // Balanced Mode: one person's story (or one highlight) plays; when the
+    // viewer moves on to someone else, it closes and returns to where the
+    // story was opened from.
+    if (currentRoute === rules.ROUTES.STORIES && settings.protectInstagram) {
+      const owner = instagramStoryOwner(window.location.pathname);
+      if (!instagramStoryEntry) {
+        // Return to the page the story was opened from (Home, a profile, a
+        // chat). A Reels page would only send the user on to the inbox.
+        const cameFrom = previousRoute !== rules.ROUTES.STORIES &&
+          previousRoute !== rules.ROUTES.REELS &&
+          rules.platformForRoute(previousRoute) === "instagram"
+          ? previousLocation
+          : "";
+        instagramStoryEntry = { owner, returnUrl: cameFrom || INSTAGRAM_SAFE_URL };
+      } else if (!instagramStoryEntry.owner) {
+        instagramStoryEntry.owner = owner;
+      } else if (owner && owner !== instagramStoryEntry.owner) {
+        const { returnUrl } = instagramStoryEntry;
+        instagramStoryEntry = null;
         void incrementInterventionCount(currentRoute);
+        leaveInstagramFor(returnUrl);
+        return;
       }
-      navigateTo("https://www.instagram.com/direct/inbox/");
-      return;
-    }
-
-    if (
-      (isInstagramSavedUrl(window.location.href) ||
-        isInstagramActivityUrl(window.location.href)) &&
-      settings.protectInstagram
-    ) {
-      if (routeChanged) {
-        void incrementInterventionCount(currentRoute);
-      }
-      navigateTo("https://www.instagram.com/direct/inbox/");
-      return;
+    } else {
+      instagramStoryEntry = null;
     }
 
     applySurfaceShrouds();
@@ -3208,6 +3515,10 @@
 
     if (instagramSurfaceIsCovered()) {
       lockCoveredSurfaceScrolling();
+      // Counted on purpose: Explore, Reels, Shorts, a TikTok feed scrolled
+      // into, and items opened in Strict Mode. Not counted: Instagram's home
+      // feed and YouTube's Home and Subscriptions, which are covered on every
+      // visit (also when the user only came for messages or search).
       if (
         routeChanged &&
         currentRoute === rules.ROUTES.EXPLORE &&
@@ -3245,7 +3556,44 @@
   async function initialize() {
     settings = await loadSettings();
     globalThis.__awayDebug = shroudDebugSnapshot;
+    if (trace.enabled) {
+      trace.setLeakProbe(youtubeLeakCandidates);
+      // Debug-only profiling: rebind the hot helpers to timed wrappers so
+      // perf-5s shows where applyRouteState spends its time. Inactive (and
+      // never executed) unless the per-tab debug flag is set.
+      const timed = (label, fn) => (...args) => trace.time(label, () => fn(...args));
+      cleanInstagramLeftNav = timed("ig.cleanLeftNav", cleanInstagramLeftNav);
+      measureInstagramFlyoutInfo = timed("ig.flyoutInfo", measureInstagramFlyoutInfo);
+      measureInstagramFloatingMessagesInfo = timed("ig.messagesInfo", measureInstagramFloatingMessagesInfo);
+      measureInstagramSidebarRight = timed("ig.sidebarRight", measureInstagramSidebarRight);
+      shroudInstagramPostArticles = timed("ig.postArticles", shroudInstagramPostArticles);
+      clearYouTubeDocumentState = timed("yt.clearState", clearYouTubeDocumentState);
+      shroudDirectMessageMedia = timed("ig.directMedia", shroudDirectMessageMedia);
+      shroudInstagramStoryLinks = timed("ig.storyLinks", shroudInstagramStoryLinks);
+      shroudInstagramNotificationMedia = timed("ig.notificationMedia", shroudInstagramNotificationMedia);
+      applyExploreCurtain = timed("ig.exploreCurtain", applyExploreCurtain);
+      syncInstagramShroudsBehindFlyout = timed("ig.syncBehindFlyout", syncInstagramShroudsBehindFlyout);
+      applySurfaceShrouds = timed("applySurfaceShrouds", applySurfaceShrouds);
+      shroudProfileGridLinks = timed("ig.profileGrid", shroudProfileGridLinks);
+      getTikTokMainSurface = timed("tt.mainSurface", getTikTokMainSurface);
+      shroudTikTokMediaLinks = timed("tt.mediaLinks", shroudTikTokMediaLinks);
+      youtubeShortTargets = timed("yt.shortTargets", youtubeShortTargets);
+      getYouTubeMainSurface = timed("yt.mainSurface", getYouTubeMainSurface);
+    }
     applyRouteState();
+
+    // Covered media never plays. Covers pause a video once when attached, but
+    // sites restart autoplay previews later (Instagram hashtag and Explore
+    // grids did, silently, beneath the cover). Media events do not bubble, so
+    // listen in the capture phase.
+    document.addEventListener("play", (event) => {
+      const media = event.target;
+      if (media instanceof HTMLMediaElement && media.closest(`[${SHROUD_TARGET_ATTR}]`)) {
+        try {
+          media.pause();
+        } catch {}
+      }
+    }, true);
 
     document.addEventListener("wheel", handleWheel, { capture: true, passive: false });
     document.addEventListener("pointerdown", handleTikTokBlockedLinkClick, true);
@@ -3275,7 +3623,7 @@
               !event.target.hasAttribute(YOUTUBE_FOCUSED_MEDIA_ATTR)))
         );
       if (
-        (tikTokMediaMustStayPaused || youtubeMediaMustStayPaused || instagramPostProbeIsActive()) &&
+        (tikTokMediaMustStayPaused || youtubeMediaMustStayPaused) &&
         event.target instanceof HTMLMediaElement
       ) {
         event.target.pause();
@@ -3284,6 +3632,8 @@
     document.addEventListener("touchstart", handleTouchStart, { capture: true, passive: true });
     document.addEventListener("touchmove", handleTouchMove, { capture: true, passive: false });
     document.addEventListener("keydown", handleKeyDown, true);
+    // On window, so it runs before Instagram's own key handling.
+    window.addEventListener("keydown", handleInstagramViewerStepKey, true);
     document.addEventListener("pointerdown", handleShroudedClick, true);
     document.addEventListener("mousedown", handleShroudedClick, true);
     document.addEventListener("pointerdown", handleTikTokNavigationControl, true);
@@ -3292,6 +3642,8 @@
     document.addEventListener("mousedown", handleYouTubeNavigationControl, true);
     document.addEventListener("click", handleShroudedClick, true);
     document.addEventListener("auxclick", handleShroudedClick, true);
+    document.addEventListener("contextmenu", handleCoveredLinkEscape, true);
+    document.addEventListener("dragstart", handleCoveredLinkEscape, true);
     document.addEventListener("click", handleTikTokNavigationControl, true);
     document.addEventListener("click", handleYouTubeNavigationControl, true);
     document.addEventListener("click", handleInstagramFlyoutClick, true);
@@ -3317,7 +3669,7 @@
     let routeCheckIntervalId = null;
 
     function hasUnshroudedDirectMedia() {
-      if (!settings.protectInstagram) {
+      if (!directMessageMediaIsCovered()) {
         return false;
       }
       for (const card of document.querySelectorAll("div[role='button']")) {
@@ -3402,18 +3754,19 @@
         }
         return;
       }
-      const detectedRoute = rules.classifySupportedUrl(window.location.href);
-      if (
-        (rules.shouldBlockImmediately(detectedRoute, settings) &&
-          !document.getElementById(OVERLAY_ID)) ||
-        rules.shouldCoverSurfaceInPlace(detectedRoute, settings) ||
-        rules.shouldShroudProfileGrids(detectedRoute, settings) ||
-        instagramPostProbeIsActive() ||
-        hasUnshroudedDirectMedia() ||
-        getUnshroudedInstagramNotificationMediaTargets().length > 0 ||
-        hasUnshroudedTikTokMedia() ||
-        hasUnshroudedYouTubeMedia()
-      ) {
+      const needsRepair = trace.time("mutationCheck", () => {
+        const detectedRoute = rules.classifySupportedUrl(window.location.href);
+        return (rules.shouldBlockImmediately(detectedRoute, settings) &&
+            !document.getElementById(OVERLAY_ID)) ||
+          rules.shouldCoverSurfaceInPlace(detectedRoute, settings) ||
+          rules.shouldShroudProfileGrids(detectedRoute, settings) ||
+          detectedRoute === rules.ROUTES.INDIVIDUAL_POST ||
+          hasUnshroudedDirectMedia() ||
+          getUnshroudedInstagramNotificationMediaTargets().length > 0 ||
+          hasUnshroudedTikTokMedia() ||
+          hasUnshroudedYouTubeMedia();
+      });
+      if (needsRepair) {
         scheduleImmediateOverlayRepair();
       }
     });
@@ -3431,6 +3784,9 @@
     extensionApi.storage.onChanged.addListener((changes, areaName) => {
       if (areaName !== "local" || !isExtensionContextValid()) {
         return;
+      }
+      if (changes.popupLanguage) {
+        setMenuLanguage(changes.popupLanguage.newValue);
       }
 
       const merged = { ...settings };
@@ -3453,7 +3809,13 @@
       }
     });
 
-    extensionApi.runtime.onMessage.addListener((message) => {
+    extensionApi.runtime.onMessage.addListener((message, sender, sendResponse) => {
+      // The menu asks whether protection is running in this tab (a tab opened
+      // before an install or update has no content script until reloaded).
+      if (message?.type === "away-ping") {
+        sendResponse({ alive: true });
+        return false;
+      }
       if (!message || ![
         "away-instagram-mode-changed",
         "away-tiktok-mode-changed",

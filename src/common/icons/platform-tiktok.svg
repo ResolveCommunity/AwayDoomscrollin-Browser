@@ -1,6 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img">
-  <rect x="2" y="2" width="28" height="28" rx="8" fill="#090b10"/>
-  <path d="M18.7 7v12.1a5.2 5.2 0 1 1-4.4-5.1" fill="none" stroke="#25f4ee" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" transform="translate(-1 1)"/>
-  <path d="M18.7 7c.7 3.4 2.6 5.3 5.7 5.8M18.7 7v12.1a5.2 5.2 0 1 1-4.4-5.1" fill="none" stroke="#fe2c55" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" transform="translate(1 -1)"/>
-  <path d="M18.7 7c.7 3.4 2.6 5.3 5.7 5.8M18.7 7v12.1a5.2 5.2 0 1 1-4.4-5.1" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" role="img">
+  <!-- Same glyph as the Android app (res/drawable/ic_tiktok.xml). -->
+  <path fill="#e6edf3" d="M12.525,0h3.08c0.012,1.604 0.655,3.13 1.796,4.246 1.141,1.116 2.684,1.727 4.281,1.704v3.13a8.91,8.91 0,0 1,-3.284,-0.617 9.06,9.06 0,0 1,-2.723,-1.72v7.77a7.48,7.48 0,0 1,-2.19,5.295 7.48,7.48 0,0 1,-5.295,2.191 7.48,7.48 0,0 1,-5.295,-2.191 7.48,7.48 0,0 1,-2.191,-5.295 7.48,7.48 0,0 1,2.191,-5.295 7.48,7.48 0,0 1,5.295,-2.191c0.395,0.002 0.79,0.04 1.18,0.113v3.22a4.26,4.26 0,0 0,-1.18,-0.165 4.26,4.26 0,0 0,-3.012,1.248 4.26,4.26 0,0 0,-1.248,3.012 4.26,4.26 0,0 0,1.248,3.012 4.26,4.26 0,0 0,3.012,1.248 4.26,4.26 0,0 0,3.012,-1.248 4.26,4.26 0,0 0,1.248,-3.012V0z"/>
 </svg>

@@ -2,9 +2,10 @@
 
 ## Reporting
 
-Do not publish an exploitable security issue in a public issue. Report it to
-support@awaydoomscrollin.com or use the project's confidential GitLab issue
-channel.
+Do not publish an exploitable security issue in a public GitHub issue. Report
+it privately to support@awaydoomscrollin.com. Ordinary bugs and ideas are
+welcome as issues at
+https://github.com/ResolveCommunity/AwayDoomscrollin-Browser/issues.
 
 Include the affected browser and extension version, reproduction steps,
 expected impact, and a minimal proof of concept when possible. Do not include

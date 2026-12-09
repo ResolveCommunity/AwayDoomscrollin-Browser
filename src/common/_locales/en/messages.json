@@ -1,255 +1,123 @@
 {
   "extensionName": {
-    "message": "AwayDoomscrollin' — Short-Feed Interrupter"
+    "message": "AwayDoomscrollin' Feed Blocker"
   },
   "extensionDescription": {
-    "message": "Interrupt distracting feeds on Instagram, TikTok, and YouTube without blocking intentional areas."
+    "message": "Covers endless feeds on Instagram, TikTok and YouTube with a curtain. Messages stay open. Pick Strict or Balanced Mode per platform."
   },
   "actionTitle": {
-    "message": "AwayDoomscrollin' protection settings"
+    "message": "AwayDoomscrollin' settings"
   },
   "onboardingDocumentTitle": {
     "message": "Set up AwayDoomscrollin'"
-  },
-  "onboardingEyebrow": {
-    "message": "Browser protection"
-  },
-  "onboardingStepLabel": {
-    "message": "One-minute setup"
   },
   "onboardingTitle": {
     "message": "Your protection is ready"
   },
   "onboardingSummary": {
-    "message": "Allow the supported sites once, then AwayDoomscrollin' can interrupt distracting short-form feeds automatically."
+    "message": "Endless feeds on Instagram, TikTok and YouTube are now blocked. Below you can choose a mode for each platform."
   },
   "onboardingAccessTitle": {
-    "message": "Allow supported sites"
+    "message": "Allow the sites"
   },
   "onboardingAccessDescription": {
-    "message": "Access is limited to Instagram, TikTok, and YouTube so the extension can recognize protected routes and display its local intervention."
-  },
-  "onboardingAccessLimit": {
-    "message": "No access to other websites is requested."
-  },
-  "onboardingStatisticsTitle": {
-    "message": "Your impact statistics stay local"
-  },
-  "onboardingStatisticsDescription": {
-    "message": "The extension counts interventions separately for Instagram, TikTok, and YouTube. This version stores those counters only in this browser and sends no telemetry."
-  },
-  "readPrivacyDisclosure": {
-    "message": "Read the complete privacy disclosure"
+    "message": "The extension only runs on Instagram, TikTok and YouTube."
   },
   "onboardingPlatformsTitle": {
-    "message": "Choose the platforms to protect"
-  },
-  "onboardingPlatformsDescription": {
-    "message": "Protection is targeted: only the distracting routes described below are interrupted, while intentional areas remain available."
-  },
-  "onboardingInstagramTitle": {
-    "message": "Instagram Reels & Feed"
-  },
-  "onboardingInstagramDescription": {
-    "message": "Stories, Reels, individual posts, and home-feed scrolling are interrupted in Strict Mode. DMs, profiles, comments, and settings remain available."
-  },
-  "onboardingTikTokTitle": {
-    "message": "TikTok Feed"
-  },
-  "onboardingTikTokDescription": {
-    "message": "For You, Following, Explore, LIVE, and new TikTok feeds are interrupted. Strict Mode closes videos; Balanced Mode opens one intentional video in Focused Viewing."
-  },
-  "onboardingYouTubeTitle": {
-    "message": "YouTube Shorts"
-  },
-  "onboardingYouTubeDescription": {
-    "message": "Strict Mode closes Home recommendations and every Shorts surface. Balanced Mode allows one intentionally selected Short in Focused Viewing."
-  },
-  "onboardingSettingsNote": {
-    "message": "You can change each platform setting later from the extension menu."
+    "message": "Choose what to protect, and how"
   },
   "onboardingPlatformSaved": {
-    "message": "Platform preferences saved"
-  },
-  "onboardingSelectionCount": {
-    "message": "Active"
-  },
-  "onboardingFinishNote": {
-    "message": "Your platform selections are saved immediately."
-  },
-  "onboardingMobileEyebrow": {
-    "message": "Also available on Android"
+    "message": "Saved"
   },
   "onboardingMobileTitle": {
-    "message": "Take the pause beyond your browser"
+    "message": "Take a break on your phone, too"
   },
   "onboardingMobileDescription": {
-    "message": "AwayDoomscrollin' also has a separate Android app for Instagram Reels, TikTok, and YouTube Shorts. It has its own installation, permissions, settings, and privacy disclosure."
-  },
-  "onboardingMobileCta": {
-    "message": "Explore the Android app"
-  },
-  "onboardingCommunityEyebrow": {
-    "message": "A Resolve Community project"
-  },
-  "onboardingCommunityCta": {
-    "message": "Visit Resolve Community"
+    "message": "There is also a separate AwayDoomscrollin' app for Android that works with Instagram Reels, TikTok and YouTube Shorts. It is installed separately and has its own settings and privacy policy."
   },
   "finishSetup": {
     "message": "Finish setup"
   },
-  "popupEyebrow": {
-    "message": "Short-feed protection"
-  },
-  "popupSummary": {
-    "message": "Interrupt distracting feeds on Instagram, TikTok, and YouTube."
-  },
-  "summaryPageEyebrow": {
-    "message": "Overview"
-  },
-  "summaryPageTitle": {
-    "message": "Your protection at a glance"
-  },
-  "protectionStatusLabel": {
-    "message": "Protection status"
-  },
   "protectionChecking": {
-    "message": "Checking protection…"
+    "message": "Checking…"
   },
   "protectionActiveTitle": {
-    "message": "Protection is active"
-  },
-  "protectionActiveDescription": {
-    "message": "Short-feed protection is active."
-  },
-  "protectionActiveAll": {
-    "message": "Protection is active across all platforms."
+    "message": "Protection is on"
   },
   "protectionActiveSelected": {
-    "message": "{platforms} protection is active."
+    "message": "Protected: {platforms}"
   },
   "protectionOffTitle": {
     "message": "Protection is off"
   },
   "protectionOffDescription": {
-    "message": "Turn on platform protections from Applications."
+    "message": "Feeds are open on every platform."
   },
   "protectionNeedsAccessTitle": {
-    "message": "Site access is needed"
+    "message": "Site access needed"
   },
   "protectionNeedsAccessDescription": {
-    "message": "Choose Applications and allow the supported sites."
-  },
-  "activePlatformCount": {
-    "message": "$COUNT$/3 Active",
-    "placeholders": {
-      "count": {
-        "content": "$1",
-        "example": "3"
-      }
-    }
-  },
-  "manageApplications": {
-    "message": "Manage protected platforms"
-  },
-  "applicationsPageEyebrow": {
-    "message": "Applications"
+    "message": "Allow access to Instagram, TikTok and YouTube so protection can start."
   },
   "applicationsPageTitle": {
-    "message": "Choose what AwayDoomscrollin' protects"
-  },
-  "applicationsPageDescription": {
-    "message": "Control protection for each platform. Changes are saved immediately."
-  },
-  "aboutPageEyebrow": {
-    "message": "About"
+    "message": "Platforms"
   },
   "aboutPageTitle": {
-    "message": "Privacy-conscious protection"
-  },
-  "aboutPageDescription": {
-    "message": "AwayDoomscrollin' Browser is a free and open-source Resolve Community project."
+    "message": "About"
   },
   "versionLabel": {
     "message": "Version"
   },
   "productWebsiteDescription": {
-    "message": "Product website and Android app"
+    "message": "Project website and Android app"
   },
   "communityWebsiteDescription": {
-    "message": "Meet the independent initiative behind the project"
+    "message": "Resolve Community, the independent community behind the project"
   },
   "privacyLinkDescription": {
-    "message": "Read the extension's complete local-data disclosure"
+    "message": "What the extension stores, and what it never does"
   },
   "mainNavigationLabel": {
-    "message": "Extension sections"
+    "message": "Menu"
   },
   "summaryNavigationLabel": {
-    "message": "Summary"
+    "message": "Home"
   },
   "applicationsNavigationLabel": {
-    "message": "Applications"
+    "message": "Platforms"
   },
   "aboutNavigationLabel": {
     "message": "About"
   },
   "badgeProtectionActive": {
-    "message": "AwayDoomscrollin': $COUNT$ of 3 platform protections active",
-    "placeholders": {
-      "count": {
-        "content": "$1",
-        "example": "3"
-      }
-    }
+    "message": "AwayDoomscrollin': {count} of 3 platforms protected"
   },
   "badgeProtectionOff": {
     "message": "AwayDoomscrollin': protection is off"
   },
   "badgePermissionRequired": {
-    "message": "AwayDoomscrollin': supported-site access is required"
-  },
-  "settingsHeading": {
-    "message": "Protection"
+    "message": "AwayDoomscrollin': site access needed"
   },
   "platformsLabel": {
-    "message": "Protection platforms"
-  },
-  "instagramSettingsHeading": {
-    "message": "Instagram protection"
-  },
-  "tiktokSettingsHeading": {
-    "message": "TikTok protection"
-  },
-  "youtubeSettingsHeading": {
-    "message": "YouTube protection"
+    "message": "Platforms"
   },
   "siteAccessRequired": {
-    "message": "Site access is required"
+    "message": "Site access needed"
   },
   "siteAccessDescription": {
-    "message": "Allow access to the supported sites so protection can run automatically, without clicking the extension first."
+    "message": "Allow access to the supported sites so protection starts on its own, without clicking the extension first."
   },
   "grantSiteAccess": {
     "message": "Allow supported sites"
   },
   "siteAccessGranted": {
-    "message": "Site access allowed. Reload the open site."
-  },
-  "siteAccessAlreadyGranted": {
-    "message": "Site access already allowed"
-  },
-  "siteAccessReady": {
-    "message": "Protection can run automatically on supported sites."
+    "message": "Access allowed. Reload any open Instagram, TikTok or YouTube tab."
   },
   "siteAccessStillRequired": {
-    "message": "Site access was not allowed"
+    "message": "Access was not allowed"
   },
   "instagramSetting": {
-    "message": "Instagram Reels & Feed"
-  },
-  "instagramSettingDescription": {
-    "message": "Controls Instagram Reels, posts, and feed interruption."
+    "message": "Protect Instagram"
   },
   "instagramModeHeading": {
     "message": "Protection mode"
@@ -258,19 +126,16 @@
     "message": "Strict Mode"
   },
   "instagramStrictModeDescription": {
-    "message": "Stories and profile posts are covered along with Home, Explore, and Reels."
+    "message": "Only messages stay open."
   },
   "instagramBalancedMode": {
     "message": "Balanced Mode"
   },
   "instagramBalancedModeDescription": {
-    "message": "Stories and profile posts remain available; Home, Explore, and Reels stay protected."
+    "message": "One post, Reel or story at a time; nothing moves on to the next."
   },
   "tiktokSetting": {
-    "message": "TikTok Feed"
-  },
-  "tiktokSettingDescription": {
-    "message": "Controls supported TikTok feeds and videos."
+    "message": "Protect TikTok"
   },
   "tiktokModeHeading": {
     "message": "Protection mode"
@@ -279,19 +144,16 @@
     "message": "Strict Mode"
   },
   "tiktokStrictModeDescription": {
-    "message": "Feeds, profile videos, and individual videos are covered; messaging remains available."
+    "message": "Only messages stay open."
   },
   "tiktokBalancedMode": {
     "message": "Balanced Mode"
   },
   "tiktokBalancedModeDescription": {
-    "message": "Feeds stay closed; one video selected from search or a profile opens in Focused Viewing."
+    "message": "The video you pick plays on its own; nothing moves on to the next."
   },
   "youtubeSetting": {
-    "message": "YouTube Shorts"
-  },
-  "youtubeSettingDescription": {
-    "message": "Controls recommendation loops and Shorts without judging videos by duration."
+    "message": "Protect YouTube"
   },
   "youtubeModeHeading": {
     "message": "Protection mode"
@@ -300,64 +162,22 @@
     "message": "Strict Mode"
   },
   "youtubeStrictModeDescription": {
-    "message": "Home recommendations and every Shorts surface are protected; search, subscriptions, channels, and long videos remain available."
+    "message": "Only a long video you search for opens, and it plays on its own."
   },
   "youtubeBalancedMode": {
     "message": "Balanced Mode"
   },
   "youtubeBalancedModeDescription": {
-    "message": "Shorts shelves stay hidden, but one Short deliberately selected from search, a channel, subscriptions, or your library opens in Focused Viewing."
-  },
-  "protectedAreasLabel": {
-    "message": "Interrupted"
-  },
-  "availableAreasLabel": {
-    "message": "Available"
-  },
-  "instagramProtectedAreas": {
-    "message": "Reels, Home, and Explore feeds"
-  },
-  "instagramAvailableAreas": {
-    "message": "DMs, profiles, comments, and settings"
-  },
-  "tiktokProtectedAreas": {
-    "message": "For You, Following, Explore, LIVE, and chained video navigation"
-  },
-  "tiktokAvailableAreas": {
-    "message": "Messages; search, profiles, and Focused Viewing in Balanced Mode"
-  },
-  "youtubeProtectedAreas": {
-    "message": "Shorts feeds, chained navigation, autoplay, and recommendation loops"
-  },
-  "youtubeAvailableAreas": {
-    "message": "Search, subscriptions, channels, library, long videos, and Balanced Focused Viewing"
-  },
-  "betaLabel": {
-    "message": "Beta"
-  },
-  "interventionCountLabel": {
-    "message": "Local intervention analysis"
-  },
-  "interventionAnalysisDescription": {
-    "message": "Distribution of interventions saved in this browser — not screen time."
-  },
-  "totalLabel": {
-    "message": "Total"
-  },
-  "resetCount": {
-    "message": "Reset"
+    "message": "The video or Short you pick plays on its own; nothing moves on to the next."
   },
   "savedStatus": {
     "message": "Saved"
-  },
-  "localOnlyNotice": {
-    "message": "No telemetry. Settings and data stay in this browser."
   },
   "languageSettingLabel": {
     "message": "Language"
   },
   "privacyLink": {
-    "message": "Privacy"
+    "message": "Privacy policy"
   },
   "byResolveCommunity": {
     "message": "by Resolve Community"
@@ -365,92 +185,95 @@
   "websiteLinkLabel": {
     "message": "Open awaydoomscrollin.com"
   },
-  "communityWebsiteLinkLabel": {
-    "message": "Open resolvecommunity.com"
-  },
   "interventionEyebrow": {
-    "message": "A deliberate pause"
+    "message": "Take a breath"
   },
   "homeShroudTitle": {
-    "message": "Feed Protected"
+    "message": "Feed stopped"
   },
   "homeShroudDescription": {
-    "message": "Home feed is off. Stories and Direct Messages remain available."
+    "message": "The Home feed is off. Stories and messages are still available."
   },
   "homeStrictShroudDescription": {
-    "message": "Home feed and Stories are off. Direct Messages remain available."
+    "message": "The Home feed and stories are off. Messages are still available."
   },
   "exploreShroudTitle": {
-    "message": "Explore Protected"
+    "message": "Explore stopped"
   },
   "exploreShroudDescription": {
-    "message": "Explore is off. Search remains available."
+    "message": "Explore is off. You can still search."
   },
   "postShroudTitle": {
-    "message": "Post Protected"
+    "message": "Post covered"
   },
   "postShroudDescription": {
-    "message": "This post is covered. Messages and profiles remain available."
+    "message": "This post is covered. Messages are still available."
   },
   "reelsShroudTitle": {
-    "message": "Reels Protected"
+    "message": "Reels stopped"
   },
   "reelsShroudDescription": {
-    "message": "Reels are exited on entry. Messages and profiles remain available."
+    "message": "The Reels feed is off. Messages and profiles are still available."
   },
   "feedInterventionTitle": {
-    "message": "The home feed stopped here."
+    "message": "The Home feed stopped here"
   },
   "feedInterventionDescription": {
-    "message": "A vertical scroll was detected in Instagram's home feed. AwayDoomscrollin' paused the infinite feed before it could continue."
+    "message": "You were scrolling the Instagram Home feed, so AwayDoomscrollin' stopped it here."
   },
   "reelsInterventionTitle": {
-    "message": "Reels stopped here."
+    "message": "Reels stopped here"
   },
   "reelsInterventionDescription": {
-    "message": "AwayDoomscrollin' interrupted this Reels route. You can leave Instagram or continue to an intentional area."
+    "message": "AwayDoomscrollin' stopped this Reels page. You can leave Instagram or go to your messages."
   },
   "postInterventionTitle": {
-    "message": "This Instagram post stopped here."
+    "message": "This post stopped here"
   },
   "postInterventionDescription": {
-    "message": "AwayDoomscrollin' interrupted this individual post before Explore could become another endless viewing loop."
+    "message": "AwayDoomscrollin' stopped this post here so it would not lead into another endless feed."
   },
   "exploreInterventionTitle": {
-    "message": "Explore stopped here."
+    "message": "Explore stopped here"
   },
   "exploreInterventionDescription": {
-    "message": "AwayDoomscrollin' covered the Explore grid in place and paused its endless scrolling. Search, messages, and profiles remain available."
+    "message": "AwayDoomscrollin' covered the Explore grid and stopped its scrolling. Search, messages and profiles are still available."
   },
   "tiktokInterventionTitle": {
-    "message": "TikTok stopped here."
+    "message": "TikTok stopped here"
   },
   "tiktokInterventionDescription": {
-    "message": "AwayDoomscrollin' interrupted this TikTok feed or video before the next automatic scroll."
+    "message": "AwayDoomscrollin' stopped this feed before the next video could start."
   },
   "tiktokShroudTitle": {
-    "message": "TikTok feed protected"
+    "message": "TikTok feed stopped"
   },
   "tiktokShroudDescription": {
-    "message": "The endless feed is closed. Messages remain available; Balanced Mode allows one intentional video at a time."
+    "message": "The endless feed is off. Messages are still available."
   },
   "youtubeHomeShroudTitle": {
-    "message": "YouTube Home protected"
+    "message": "YouTube Home stopped"
   },
   "youtubeHomeShroudDescription": {
-    "message": "Recommendation loops are closed. Search, subscriptions, channels, and your library remain available."
+    "message": "Recommendations are off. Search, channels and You are still available."
+  },
+  "youtubeSubscriptionsShroudTitle": {
+    "message": "Subscriptions stopped"
+  },
+  "youtubeSubscriptionsShroudDescription": {
+    "message": "Strict Mode doesn't list new videos. Search for what you want to watch, or open a channel."
   },
   "youtubeShortShroudTitle": {
-    "message": "Shorts protected"
+    "message": "Shorts hidden"
   },
   "youtubeShortShroudDescription": {
-    "message": "This short-form surface is covered to prevent an automatic viewing loop."
+    "message": "These Shorts are covered so they cannot start an endless loop."
   },
   "youtubeInterventionTitle": {
-    "message": "YouTube Shorts stopped here."
+    "message": "YouTube Shorts stopped here"
   },
   "youtubeInterventionDescription": {
-    "message": "AwayDoomscrollin' interrupted this Shorts route. Normal YouTube videos remain available."
+    "message": "AwayDoomscrollin' stopped this Shorts page. Normal YouTube videos still work."
   },
   "leaveInstagram": {
     "message": "Leave Instagram"
@@ -465,33 +288,285 @@
     "message": "Go to messages"
   },
   "goToTikTokHome": {
-    "message": "Go to TikTok home"
+    "message": "Go to TikTok messages"
   },
   "goToYouTubeHome": {
-    "message": "Go to normal YouTube"
+    "message": "Go to You on YouTube"
   },
   "disableProtection": {
-    "message": "Disable this protection"
+    "message": "Turn off this protection"
   },
   "donateLink": {
-    "message": "Donate & Support"
+    "message": "Donate"
   },
   "donateLinkDescription": {
-    "message": "Support the open-source development on Polar"
-  },
-  "donateLinkLabel": {
-    "message": "Support development on Polar"
+    "message": "Support open-source development on Polar"
   },
   "confirmDisableTitle": {
-    "message": "Disable protection?"
+    "message": "Turn off protection?"
   },
   "confirmDisableDescription": {
-    "message": "Short-feed protection for this platform will be disabled. You can re-enable it anytime from the extension menu."
+    "message": "This platform's protection will turn off and your day streak will reset. You can turn it back on any time from the extension menu."
   },
   "keepProtection": {
-    "message": "Keep Protection"
+    "message": "Keep it on"
   },
   "confirmDisableButton": {
-    "message": "Yes, Disable Protection"
+    "message": "Turn off anyway"
+  },
+  "recommendedLabel": {
+    "message": "Recommended"
+  },
+  "popupDisableTitle": {
+    "message": "Turn off {platform} protection?"
+  },
+  "popupDisableDescription": {
+    "message": "The urge to scroll usually passes in a few seconds. If you turn it off, this platform's feeds open up and your day streak resets."
+  },
+  "popupDisableKeep": {
+    "message": "Keep it on"
+  },
+  "popupDisableButton": {
+    "message": "Turn off anyway"
+  },
+  "popupDisableWait": {
+    "message": "Turn off anyway ({seconds})"
+  },
+  "periodToday": {
+    "message": "Today"
+  },
+  "periodWeek": {
+    "message": "This week"
+  },
+  "periodAll": {
+    "message": "All time"
+  },
+  "periodNoteToday": {
+    "message": "blocks today"
+  },
+  "periodNoteWeek": {
+    "message": "blocks this week"
+  },
+  "periodNoteAll": {
+    "message": "blocks since install"
+  },
+  "busiestHourLabel": {
+    "message": "Busiest hour"
+  },
+  "busiestHourNone": {
+    "message": "No data yet"
+  },
+  "periodNoteTodayOne": {
+    "message": "block today"
+  },
+  "periodNoteWeekOne": {
+    "message": "block this week"
+  },
+  "periodNoteAllOne": {
+    "message": "block since install"
+  },
+  "analyticsNavigationLabel": {
+    "message": "Analytics"
+  },
+  "recentBlocksTitle": {
+    "message": "Recent blocks"
+  },
+  "timeTodayAt": {
+    "message": "Today, {time}"
+  },
+  "timeYesterdayAt": {
+    "message": "Yesterday, {time}"
+  },
+  "timeDayAt": {
+    "message": "{day}, {time}"
+  },
+  "turnOnProtection": {
+    "message": "Turn protection on"
+  },
+  "reloadTabNotice": {
+    "message": "Protection starts on this tab after a reload."
+  },
+  "reloadTabButton": {
+    "message": "Reload"
+  },
+  "homeEmpty": {
+    "message": "No blocks recorded yet. Open Instagram, TikTok or YouTube and they will show up here."
+  },
+  "busiestHourRecentLabel": {
+    "message": "Busiest hour (last 5 weeks)"
+  },
+  "linksLabel": {
+    "message": "Links"
+  },
+  "popupDisableWaitHint": {
+    "message": "\"Turn off anyway\" becomes available after {seconds} seconds."
+  },
+  "protectedAreasLabel": {
+    "message": "Stopped"
+  },
+  "availableAreasLabel": {
+    "message": "Still available"
+  },
+  "instagramStrictProtectedAreas": {
+    "message": "Feeds, stories, posts and Reels, every profile grid"
+  },
+  "instagramStrictAvailableAreas": {
+    "message": "Messages, account search and settings"
+  },
+  "instagramBalancedProtectedAreas": {
+    "message": "Home, Explore and Reels feeds; moving on to the next item"
+  },
+  "instagramBalancedAvailableAreas": {
+    "message": "Messages, profiles, Saved, search, and one post, Reel, story or highlight at a time"
+  },
+  "tiktokStrictProtectedAreas": {
+    "message": "Feeds, search results, profile videos, playlists and videos sent to you"
+  },
+  "tiktokStrictAvailableAreas": {
+    "message": "Messages and settings"
+  },
+  "tiktokBalancedProtectedAreas": {
+    "message": "For You, Following, Explore, LIVE and moving on to the next video"
+  },
+  "tiktokBalancedAvailableAreas": {
+    "message": "Messages, search, profiles and one video at a time"
+  },
+  "youtubeStrictProtectedAreas": {
+    "message": "Home, Subscriptions, Shorts, recommendations, autoplay, playlists, comments and live chat"
+  },
+  "youtubeStrictAvailableAreas": {
+    "message": "Search, channels, You and long videos, one at a time"
+  },
+  "youtubeBalancedProtectedAreas": {
+    "message": "Home, Shorts shelves, recommendations next to videos, autoplay and Mixes"
+  },
+  "youtubeBalancedAvailableAreas": {
+    "message": "Search, subscriptions, channels, You, your playlists and one video or Short at a time"
+  },
+  "guideDocumentTitle": {
+    "message": "What gets stopped — AwayDoomscrollin'"
+  },
+  "guideTitle": {
+    "message": "What gets stopped"
+  },
+  "guideIntro": {
+    "message": "Each platform has two modes: Strict Mode closes the feeds completely, Balanced Mode lets you open one thing at a time. You choose the mode on the Platforms page of the menu."
+  },
+  "guideLink": {
+    "message": "What gets stopped"
+  },
+  "guideHowTitle": {
+    "message": "How it works"
+  },
+  "guideHowStopTitle": {
+    "message": "The feed closes"
+  },
+  "guideHowStopText": {
+    "message": "When a feed opens, a curtain covers it. In Strict Mode, opening something that is closed (a post, a video or a Short) takes you to a page without a feed instead: your messages on Instagram and TikTok, the You page on YouTube."
+  },
+  "guideHowWaitTitle": {
+    "message": "Turning off takes five seconds"
+  },
+  "guideHowWaitText": {
+    "message": "You can turn protection off from the menu or on the page itself, but the button only works after five seconds. The urge to scroll usually passes in that time."
+  },
+  "guideHowLocalTitle": {
+    "message": "Everything stays in this browser"
+  },
+  "guideHowLocalText": {
+    "message": "The extension only runs on Instagram, TikTok and YouTube. Your settings and counts stay in this browser and are never sent anywhere."
+  },
+  "guideHelpTitle": {
+    "message": "If something goes wrong"
+  },
+  "guideHelpReloadTitle": {
+    "message": "Protection didn't start in a tab"
+  },
+  "guideHelpReloadText": {
+    "message": "Reload the page. In tabs opened before the extension was installed or updated, protection starts after a reload."
+  },
+  "guideHelpSlipTitle": {
+    "message": "A feed slipped through, or something was covered by mistake"
+  },
+  "guideHelpSlipText": {
+    "message": "Sites change their pages from time to time, and the extension catches up through updates. Make sure your browser keeps the extension up to date."
+  },
+  "guideMoreTitle": {
+    "message": "More"
+  },
+  "streakUnit": {
+    "message": "days"
+  },
+  "streakUnitOne": {
+    "message": "day"
+  },
+  "streakLabel": {
+    "message": "All three platforms protected for {count} days"
+  },
+  "streakLabelOne": {
+    "message": "All three platforms protected today"
+  },
+  "streakLabelOff": {
+    "message": "The day streak starts when all three platforms are protected"
+  },
+  "peakLabelToday": {
+    "message": "Busiest hour today"
+  },
+  "supportLabel": {
+    "message": "Support"
+  },
+  "contactLink": {
+    "message": "Write to us"
+  },
+  "guideLinkDescription": {
+    "message": "What each mode covers on each platform"
+  },
+  "sourceCodeLink": {
+    "message": "Source code"
+  },
+  "sourceCodeDescription": {
+    "message": "Open on GitHub under GPL-3.0"
+  },
+  "emailCopied": {
+    "message": "E-mail address copied"
+  },
+  "emailCopyFailed": {
+    "message": "Couldn't copy: support@awaydoomscrollin.com"
+  },
+  "periodMonth": {
+    "message": "This month"
+  },
+  "periodNoteMonth": {
+    "message": "blocks this month"
+  },
+  "periodNoteMonthOne": {
+    "message": "block this month"
+  },
+  "onboardingMobileLink": {
+    "message": "Get the Android app for your phone"
+  },
+  "siteAccessGrantedShort": {
+    "message": "Access granted"
+  },
+  "modeShortStrict": {
+    "message": "Strict"
+  },
+  "modeShortBalanced": {
+    "message": "Balanced"
+  },
+  "onboardingInstagramSubtitle": {
+    "message": "Feeds, Reels and stories"
+  },
+  "onboardingTikTokSubtitle": {
+    "message": "Video feed scrolling"
+  },
+  "onboardingYouTubeSubtitle": {
+    "message": "Home and Shorts"
+  },
+  "onboardingTitlePending": {
+    "message": "One step left"
+  },
+  "onboardingSummaryPending": {
+    "message": "To work, the extension needs access to Instagram, TikTok and YouTube."
   }
 }

@@ -11,57 +11,99 @@
       <header>
         <p class="eyebrow">AwayDoomscrollin' Browser</p>
         <h1>Privacy / Gizlilik</h1>
-        <p class="updated">Last updated / Son güncelleme: 6 October / Ekim 2026</p>
+        <p class="updated">Version / Sürüm 1.0.0 · Last updated / Son güncelleme: 9 December / Aralık 2026</p>
       </header>
 
       <section lang="en" aria-labelledby="privacy-en">
         <h2 id="privacy-en">English</h2>
         <p>
-          The extension performs its detection and intervention locally. It contains no telemetry,
-          analytics, advertising, tracking, remote configuration, remote code, or automatic
-          requests to AwayDoomscrollin' or Resolve Community servers.
+          Everything the extension does happens in your browser. It has no telemetry, analytics,
+          advertising, tracking, remote configuration or remote code, and it never sends requests to
+          AwayDoomscrollin' or Resolve Community servers.
         </p>
+        <h3>What it looks at</h3>
         <p>
-          On its declared Instagram, TikTok, and YouTube origins, it reads the current URL path,
-          observes scroll input only on protected feeds, and displays its own intervention. Access to
+          It only runs on its declared Instagram, TikTok, and YouTube origins. There it reads the
+          address of the page and the structure of the page (for example, which elements are feeds,
+          links or video players) to tell an endless feed apart from something you opened on purpose.
+          On YouTube it also reads the page's canonical link to recognise a Short. Access to
           normal YouTube pages is needed to detect single-page navigation into Shorts; those normal
-          pages are not blocked. Individual Instagram post routes are interrupted without reading
-          their content. The extension does not intentionally read or store posts, messages,
-          comments, form values, account names, or passwords.
+          pages are not blocked. On TikTok feeds it watches scrolling so it can stop the feed.
+          While the extension menu is open, it checks whether the active tab is one of the
+          supported sites, to open that platform's settings and to offer a reload when protection
+          has not started in that tab yet; nothing is stored.
         </p>
         <p>
-          The three platform protection preferences, a total intervention counter, and separate Instagram,
-          TikTok, and YouTube intervention counters are stored only in
-          browser extension storage. They are deleted when you clear the extension's data or remove
-          the extension. Instagram, TikTok, and YouTube continue to make their own network requests
-          independently. If you select a clearly labelled website or online privacy link, the
-          browser opens <code>awaydoomscrollin.com</code> and that public website's separate privacy
-          disclosures apply.
+          The extension does not read or store the contents of posts, messages or comments, form
+          values, account names or passwords.
+        </p>
+        <h3>What it stores</h3>
+        <p>
+          The following are kept only in the browser's extension storage: whether each platform is
+          protected and its mode, the menu language, how many times a feed was stopped (in total and
+          for each platform), for the last 35 days the number of stopped feeds per day, platform and
+          hour (counts only, never addresses or pages), the platform and time of the last ten stopped
+          feeds, and when all three platforms were last turned on (for the day streak). Everything is
+          deleted when you clear the
+          extension's data or remove it.
+        </p>
+        <h3>Developer diagnostics</h3>
+        <p>
+          For troubleshooting, a developer can turn on a diagnostics log for a single tab. It is off
+          by default, writes timings and page types only to that tab's console, and stores or sends
+          nothing.
+        </p>
+        <h3>Other websites</h3>
+        <p>
+          Instagram, TikTok, and YouTube keep making their own network requests, independently of
+          the extension. Links in the menu to <code>awaydoomscrollin.com</code>,
+          <code>resolvecommunity.com</code> or Polar open those websites, and their own privacy
+          policies apply.
         </p>
       </section>
 
       <section lang="tr" aria-labelledby="privacy-tr">
         <h2 id="privacy-tr">Türkçe</h2>
         <p>
-          Eklenti, algılama ve müdahale işlemlerini tarayıcıda yerel olarak yapar. Telemetri, analitik,
-          reklam, izleme, uzaktan yapılandırma veya uzaktan çalışan kod içermez; AwayDoomscrollin' ya da
-          Resolve Community sunucularına otomatik istek göndermez.
+          Eklentinin yaptığı her şey tarayıcınızda gerçekleşir. Telemetri, analitik, reklam, izleme,
+          uzaktan yapılandırma veya uzaktan kod içermez; AwayDoomscrollin' ya da Resolve Community
+          sunucularına hiçbir istek göndermez.
+        </p>
+        <h3>Neye bakar?</h3>
+        <p>
+          Yalnızca tanımlı Instagram, TikTok ve YouTube adreslerinde çalışır. Orada, sonsuz bir akışı
+          bilerek açtığınız bir içerikten ayırmak için sayfanın adresini ve yapısını (örneğin hangi
+          öğenin akış, bağlantı veya video oynatıcı olduğunu) okur. YouTube'da bir Short'u tanımak için
+          sayfanın kanonik bağlantısını da okur. Sayfa yenilenmeden Shorts'a geçişi fark edebilmek için
+          normal YouTube sayfalarına da erişir; bu sayfalar engellenmez. TikTok akışlarında, akışı
+          durdurabilmek için kaydırmayı izler. Eklenti menüsü açıkken, o platformun ayarlarını
+          açabilmek ve koruma o sekmede henüz başlamadıysa yenilemeyi önerebilmek için etkin
+          sekmenin desteklenen sitelerden biri olup olmadığına bakar; hiçbir şey saklanmaz.
         </p>
         <p>
-          Tanımlanmış Instagram, TikTok ve YouTube adreslerinde yalnızca mevcut adres yolunu okur,
-          korunan akışlardaki kaydırma girişlerini izler ve kendi müdahale ekranını gösterir. Normal
-          YouTube sayfalarına erişim, sayfa yenilenmeden Shorts'a geçişi algılamak için gereklidir; bu
-          normal sayfalar engellenmez. Tekil Instagram gönderi adresleri, içerikleri okunmadan
-          durdurulur. Eklenti gönderileri, mesajları, yorumları, form değerlerini,
-          hesap adlarını veya parolaları bilinçli olarak okumaz ve saklamaz.
+          Gönderilerin, mesajların veya yorumların içeriğini, form değerlerini, hesap adlarını ya da
+          parolaları okumaz ve saklamaz.
         </p>
+        <h3>Neyi saklar?</h3>
         <p>
-          Üç platformun koruma tercihleri; toplam, Instagram, TikTok ve YouTube müdahale sayaçları yalnızca
-          tarayıcının eklenti depolama alanında
-          tutulur. Eklenti verilerini temizlediğinizde veya eklentiyi kaldırdığınızda silinir. Instagram,
-          TikTok ve YouTube, eklentiden bağımsız olarak kendi ağ isteklerini yapmaya devam eder. Açıkça belirtilen
-          bir site veya çevrim içi gizlilik bağlantısını seçerseniz tarayıcı <code>awaydoomscrollin.com</code>
-          sitesini açar ve bu herkese açık sitenin kendi gizlilik açıklamaları geçerli olur.
+          Şunlar yalnızca tarayıcının eklenti depolama alanında tutulur: her platformun korunup
+          korunmadığı ve modu, menü dili, bir akışın kaç kez durdurulduğu (toplam ve platform başına),
+          son 35 gün için gün, platform ve saat başına durdurulan akış sayısı (yalnızca sayılar; adres
+          veya sayfa asla), son on engellemenin platformu ve saati ve üç platformun en son ne zaman
+          birlikte açıldığı (gün serisi için). Eklentinin verilerini temizlediğinizde veya eklentiyi kaldırdığınızda
+          hepsi silinir.
+        </p>
+        <h3>Geliştirici tanılama kaydı</h3>
+        <p>
+          Sorun gidermek için bir geliştirici tek bir sekmede tanılama kaydını açabilir. Varsayılan
+          olarak kapalıdır; yalnızca süreleri ve sayfa türlerini o sekmenin konsoluna yazar, hiçbir
+          şey saklamaz veya göndermez.
+        </p>
+        <h3>Diğer siteler</h3>
+        <p>
+          Instagram, TikTok ve YouTube, eklentiden bağımsız olarak kendi ağ isteklerini yapmaya devam
+          eder. Menüdeki <code>awaydoomscrollin.com</code>, <code>resolvecommunity.com</code> veya
+          Polar bağlantıları bu siteleri açar; o sitelerin kendi gizlilik politikaları geçerlidir.
         </p>
       </section>
 

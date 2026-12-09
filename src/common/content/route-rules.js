@@ -130,14 +130,19 @@
       return ROUTES.HOME_FEED;
     }
 
+    // /reels/ is the endless Reels feed. A single Reel (/reel/ID, also under a
+    // username) is one deliberate item, such as a Reel shared in a message,
+    // and is handled like an individual post.
     if (
       pathname === "/reels" ||
       pathname.startsWith("/reels/") ||
-      pathname.startsWith("/reel/") ||
-      pathname.includes("/reel/") ||
       pathname.includes("/reels/")
     ) {
       return ROUTES.REELS;
+    }
+
+    if (pathname.startsWith("/reel/") || pathname.includes("/reel/")) {
+      return ROUTES.INDIVIDUAL_POST;
     }
 
     if (pathname === "/stories" || pathname.startsWith("/stories/")) {
@@ -187,7 +192,8 @@
       if (pathname === "/search" || pathname.startsWith("/search/")) {
         return ROUTES.TIKTOK_SEARCH;
       }
-      if (/^\/@[^/]+\/video\/[^/]+$/.test(pathname)) {
+      // A single video or photo post (/@user/video/ID, /@user/photo/ID).
+      if (/^\/@[^/]+\/(?:video|photo)\/[^/]+$/.test(pathname)) {
         return ROUTES.TIKTOK_VIDEO;
       }
       if (/^\/@[^/]+$/.test(pathname)) {
@@ -264,37 +270,11 @@
 
     const segments = normalizePathname(parsed.pathname).split("/").filter(Boolean);
     for (let index = 0; index < segments.length - 1; index += 1) {
-      if (["p", "reel", "tv"].includes(segments[index].toLowerCase())) {
+      if (["p", "reel", "reels", "tv"].includes(segments[index].toLowerCase())) {
         return segments[index + 1];
       }
     }
     return null;
-  }
-
-  function classifyInstagramIndividualMediaMetadata(values, expectedShortcode) {
-    const candidates = Array.isArray(values) ? values : [values];
-    const expected = typeof expectedShortcode === "string" && expectedShortcode.length > 0
-      ? expectedShortcode
-      : null;
-    let sawPost = false;
-
-    for (const value of candidates) {
-      if (typeof value !== "string" || value.trim().length === 0) {
-        continue;
-      }
-      if (expected && instagramMediaShortcode(value) !== expected) {
-        continue;
-      }
-      const route = classifyInstagramUrl(value);
-      if (route === ROUTES.REELS) {
-        return "reel";
-      }
-      if (route === ROUTES.INDIVIDUAL_POST) {
-        sawPost = true;
-      }
-    }
-
-    return sawPost ? "post" : "unknown";
   }
 
   function normalizeSettings(value) {
@@ -331,8 +311,96 @@
       interventionCount: normalizeCount("interventionCount"),
       instagramInterventionCount: normalizeCount("instagramInterventionCount"),
       tiktokInterventionCount: normalizeCount("tiktokInterventionCount"),
-      youtubeInterventionCount: normalizeCount("youtubeInterventionCount")
+      youtubeInterventionCount: normalizeCount("youtubeInterventionCount"),
+      interventionDaily: normalizeInterventionDaily(candidate.interventionDaily),
+      recentInterventions: normalizeRecentInterventions(candidate.recentInterventions)
     };
+  }
+
+  // The last few stopped feeds, newest first: only the platform and the time.
+  const RECENT_INTERVENTIONS_LIMIT = 10;
+
+  function normalizeRecentInterventions(value) {
+    if (!Array.isArray(value)) {
+      return [];
+    }
+    return value
+      .filter((item) => item && typeof item === "object" &&
+        DAILY_PLATFORMS.includes(item.platform) &&
+        Number.isSafeInteger(item.at) && item.at > 0)
+      .map((item) => ({ platform: item.platform, at: item.at }))
+      .slice(0, RECENT_INTERVENTIONS_LIMIT);
+  }
+
+  function recordRecentIntervention(value, platform, now = new Date()) {
+    const list = normalizeRecentInterventions(value);
+    if (!DAILY_PLATFORMS.includes(platform)) {
+      return list;
+    }
+    return [{ platform, at: now.getTime() }, ...list].slice(0, RECENT_INTERVENTIONS_LIMIT);
+  }
+
+  // Daily statistics: stopped feeds per local calendar day, per platform and
+  // per hour of the day. Only counts are kept (no addresses or pages), and
+  // only for the last DAILY_STATS_DAYS days.
+  const DAILY_STATS_DAYS = 35;
+  const DAILY_PLATFORMS = ["instagram", "tiktok", "youtube"];
+
+  function localDayKey(date) {
+    const pad = (value) => String(value).padStart(2, "0");
+    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+  }
+
+  function safeCount(value) {
+    return Number.isSafeInteger(value) && value >= 0 ? value : 0;
+  }
+
+  function normalizeInterventionDaily(value) {
+    const result = {};
+    if (!value || typeof value !== "object" || Array.isArray(value)) {
+      return result;
+    }
+    for (const [day, entry] of Object.entries(value)) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || !entry || typeof entry !== "object") {
+        continue;
+      }
+      const clean = { hours: {} };
+      for (const platform of DAILY_PLATFORMS) {
+        clean[platform] = safeCount(entry[platform]);
+      }
+      if (entry.hours && typeof entry.hours === "object") {
+        for (const [hour, count] of Object.entries(entry.hours)) {
+          const number = Number(hour);
+          if (Number.isInteger(number) && number >= 0 && number <= 23 && safeCount(count) > 0) {
+            clean.hours[String(number)] = safeCount(count);
+          }
+        }
+      }
+      result[day] = clean;
+    }
+    return result;
+  }
+
+  function recordDailyIntervention(value, platform, now = new Date()) {
+    const daily = normalizeInterventionDaily(value);
+    if (!DAILY_PLATFORMS.includes(platform)) {
+      return daily;
+    }
+    const today = localDayKey(now);
+    const entry = daily[today] || { instagram: 0, tiktok: 0, youtube: 0, hours: {} };
+    entry[platform] = Math.min(entry[platform] + 1, Number.MAX_SAFE_INTEGER);
+    const hour = String(now.getHours());
+    entry.hours[hour] = Math.min((entry.hours[hour] || 0) + 1, Number.MAX_SAFE_INTEGER);
+    daily[today] = entry;
+
+    const oldest = new Date(now.getFullYear(), now.getMonth(), now.getDate() - (DAILY_STATS_DAYS - 1));
+    const oldestKey = localDayKey(oldest);
+    for (const day of Object.keys(daily)) {
+      if (day < oldestKey) {
+        delete daily[day];
+      }
+    }
+    return daily;
   }
 
   function shouldBlockImmediately(route, settings) {
@@ -361,7 +429,7 @@
     if (!["www.tiktok.com", "tiktok.com", "m.tiktok.com"].includes(hostname)) {
       return null;
     }
-    const match = normalizePathname(parsed.pathname).match(/^\/@[^/]+\/video\/([^/]+)$/i);
+    const match = normalizePathname(parsed.pathname).match(/^\/@[^/]+\/(?:video|photo)\/([^/]+)$/i);
     return match ? match[1] : null;
   }
 
@@ -375,6 +443,9 @@
     return false;
   }
 
+  // Balanced Mode: a single video (shared in a message, or picked from search
+  // or a profile) opens alone in Focused Viewing. Strict Mode opens no video
+  // at all; the content script sends it to Messages.
   function shouldFocusTikTokVideo(route, settings) {
     const normalized = normalizeSettings(settings);
     return route === ROUTES.TIKTOK_VIDEO && normalized.protectTikTok &&
@@ -408,7 +479,14 @@
 
   function shouldCoverYouTubeHome(route, settings) {
     const normalized = normalizeSettings(settings);
-    return route === ROUTES.YOUTUBE_HOME && normalized.protectYoutubeShorts &&
+    return route === ROUTES.YOUTUBE_HOME && normalized.protectYoutubeShorts;
+  }
+
+  // Strict Mode also covers the Subscriptions feed: it is an endless stream
+  // of new videos, even though the user chose every channel in it.
+  function shouldCoverYouTubeSubscriptions(route, settings) {
+    const normalized = normalizeSettings(settings);
+    return route === ROUTES.YOUTUBE_SUBSCRIPTIONS && normalized.protectYoutubeShorts &&
       normalized.youtubeProtectionMode === "strict";
   }
 
@@ -439,25 +517,29 @@
       ].includes(route);
   }
 
+  // Feed surfaces: endless or algorithmic streams. In Balanced Mode a single
+  // post or Reel is not one; it opens on its own (its "more posts" grid is
+  // covered by the content script). Strict Mode opens no single item either.
   function isInstagramMediaSurface(route) {
     return route === ROUTES.HOME_FEED ||
       route === ROUTES.REELS ||
       route === ROUTES.STORIES ||
-      route === ROUTES.INDIVIDUAL_POST ||
       route === ROUTES.EXPLORE;
   }
 
   function shouldCoverSurfaceInPlace(route, settings) {
     const normalized = normalizeSettings(settings);
-    const shouldCoverInstagram = isInstagramMediaSurface(route) &&
-      normalized.protectInstagram &&
-      !(route === ROUTES.INDIVIDUAL_POST && normalized.instagramProtectionMode === "balanced") &&
-      !(route === ROUTES.STORIES && normalized.instagramProtectionMode === "balanced");
+    const instagramStrict = normalized.instagramProtectionMode === "strict";
+    const shouldCoverInstagram = normalized.protectInstagram && (
+      (isInstagramMediaSurface(route) && !(route === ROUTES.STORIES && !instagramStrict)) ||
+      (route === ROUTES.INDIVIDUAL_POST && instagramStrict)
+    );
     return shouldCoverInstagram ||
       (route === ROUTES.TIKTOK_FEED && normalized.protectTikTok) ||
       (route === ROUTES.TIKTOK_VIDEO && normalized.protectTikTok &&
         normalized.tiktokProtectionMode === "strict") ||
-      shouldCoverYouTubeHome(route, normalized);
+      shouldCoverYouTubeHome(route, normalized) ||
+      shouldCoverYouTubeSubscriptions(route, normalized);
   }
 
   function shouldShroudProfileGrids(route, settings) {
@@ -517,13 +599,15 @@
     return null;
   }
 
-  function incrementInterventionCounters(value, platform) {
+  function incrementInterventionCounters(value, platform, now = new Date()) {
     const normalized = normalizeSettings(value);
     const platformKey = interventionCountKeyForPlatform(platform);
     const updates = {
       interventionCount: normalized.interventionCount < Number.MAX_SAFE_INTEGER
         ? normalized.interventionCount + 1
-        : normalized.interventionCount
+        : normalized.interventionCount,
+      interventionDaily: recordDailyIntervention(normalized.interventionDaily, platform, now),
+      recentInterventions: recordRecentIntervention(normalized.recentInterventions, platform, now)
     };
 
     if (platformKey) {
@@ -549,25 +633,11 @@
     return TIKTOK_NAVIGATION_KEYS.includes(key);
   }
 
-  function isTikTokNavigationControlDescriptor(dataE2e, accessibleName) {
+  // TikTok's data-e2e markers are identical in every UI language; accessible
+  // names are translated, so they are deliberately not consulted.
+  function isTikTokNavigationControlDescriptor(dataE2e) {
     const marker = typeof dataE2e === "string" ? dataE2e.trim().toLowerCase() : "";
-    if (TIKTOK_NAVIGATION_MARKERS.includes(marker)) {
-      return true;
-    }
-
-    const name = typeof accessibleName === "string"
-      ? accessibleName.trim().toLocaleLowerCase()
-      : "";
-    return [
-      "next video",
-      "previous video",
-      "scroll to next video",
-      "scroll to previous video",
-      "sonraki video",
-      "önceki video",
-      "sonraki videoya geç",
-      "önceki videoya geç"
-    ].includes(name);
+    return TIKTOK_NAVIGATION_MARKERS.includes(marker);
   }
 
   function isMeaningfulScrollDistance(previousPosition, nextPosition, threshold) {
@@ -584,7 +654,6 @@
     LEGACY_INSTAGRAM_SETTING_KEYS,
     ROUTES,
     SCROLL_KEYS,
-    classifyInstagramIndividualMediaMetadata,
     classifyInstagramUrl,
     classifySupportedUrl,
     isMeaningfulVerticalIntent,
@@ -593,6 +662,10 @@
     isTikTokNavigationKey,
     isTikTokNavigationControlDescriptor,
     incrementInterventionCounters,
+    localDayKey,
+    normalizeInterventionDaily,
+    recordDailyIntervention,
+    recordRecentIntervention,
     instagramMediaShortcode,
     interventionCountKeyForPlatform,
     isInstagramMediaSurface,
@@ -600,6 +673,7 @@
     shouldFocusTikTokVideo,
     shouldAllowIntentionalYouTubeShorts,
     shouldCoverYouTubeHome,
+    shouldCoverYouTubeSubscriptions,
     shouldShroudProfileGrids,
     shouldShroudTikTokMedia,
     shouldShroudYouTubeShorts,

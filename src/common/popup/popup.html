@@ -6,266 +6,309 @@
     <title>AwayDoomscrollin'</title>
     <link rel="stylesheet" href="popup.css">
   </head>
-  <body>
+  <body data-page="summary">
     <main class="popup-shell">
       <header class="brand">
-        <img src="../icons/icon-48.png" alt="" width="42" height="42">
-        <span class="brand-divider" aria-hidden="true"></span>
+        <img src="../icons/icon-48.png" srcset="../icons/icon-96.png 2x" alt="" width="40" height="40">
         <div>
-          <p class="eyebrow" data-i18n="popupEyebrow">Short-feed protection</p>
-          <h1>AwayDoomscrollin'</h1>
+          <h1>Away<span class="brand-accent">Doomscrollin'</span></h1>
           <p class="byline" data-i18n="byResolveCommunity">by Resolve Community</p>
         </div>
+        <p class="streak" id="streak" data-state="off">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3.5c.4 3.1 4.8 5.3 4.8 10.1a4.8 4.8 0 0 1-9.6 0c0-2.2 1.1-3.8 2.3-4.9.2 1.7 1.1 2.8 2.4 3.2-.3-2.9-.4-5.6.1-8.4z"></path></svg>
+          <span class="streak-text"><strong id="streak-count">0</strong> <span id="streak-unit" data-i18n="streakUnit">days</span></span>
+        </p>
       </header>
 
-      <section class="app-page" id="summary-page" data-page="summary">
-        <div class="page-heading">
-          <p class="page-kicker" data-i18n="summaryPageEyebrow">Overview</p>
-          <h2 data-i18n="summaryPageTitle">Your protection at a glance</h2>
-        </div>
+      <section class="app-page" id="summary-page" data-page="summary" aria-labelledby="summary-heading">
+        <h2 class="visually-hidden" id="summary-heading" data-i18n="summaryNavigationLabel">Home</h2>
+
+        <p class="status-line">
+          <span class="status-dot" aria-hidden="true"></span>
+          <strong id="protection-status-title" data-i18n="protectionChecking">Checking…</strong>
+        </p>
 
         <section id="protection-status-card" class="protection-status-card is-checking" aria-labelledby="protection-status-title">
-          <div class="status-orb" aria-hidden="true"><span></span></div>
-          <div class="protection-status-copy">
-            <span class="status-label" data-i18n="protectionStatusLabel">Protection status</span>
-            <strong id="protection-status-title" data-i18n="protectionChecking">Checking protection…</strong>
-            <p id="protection-status-description"></p>
+          <p id="protection-status-description"></p>
+          <button id="status-action" class="action-button" type="button" hidden></button>
+          <div class="reload-notice" id="reload-notice" hidden>
+            <p data-i18n="reloadTabNotice">Protection starts on this tab after a reload.</p>
+            <button id="reload-tab" class="text-button" type="button" data-i18n="reloadTabButton">Reload</button>
           </div>
         </section>
 
-        <button id="open-apps-button" class="manage-apps-button" type="button">
-          <span data-i18n="manageApplications">Manage protected platforms</span>
-          <span aria-hidden="true">&#8594;</span>
-        </button>
-
-        <section class="statistics" aria-labelledby="statistics-heading">
-          <div class="statistics-header">
-            <div>
-              <span id="statistics-heading" data-i18n="interventionCountLabel">Local intervention analysis</span>
-              <small data-i18n="interventionAnalysisDescription">Distribution of interventions saved in this browser — not screen time.</small>
-            </div>
-            <div class="statistics-total">
-              <span data-i18n="totalLabel">Total</span>
-              <strong id="intervention-count" aria-live="polite">0</strong>
-            </div>
-          </div>
-          <div class="stacked-analysis">
-            <div class="stacked-chart" aria-hidden="true">
-              <div class="stacked-track">
-                <span class="stack-segment stack-instagram" data-stat-bar="instagram"></span>
-                <span class="stack-segment stack-tiktok" data-stat-bar="tiktok"></span>
-                <span class="stack-segment stack-youtube" data-stat-bar="youtube"></span>
-              </div>
-            </div>
-            <div class="chart-legend">
-              <div class="legend-item legend-instagram">
-                <span class="legend-dot"></span>
-                <img src="../icons/platform-instagram.svg" alt="">
-                <span>Instagram</span>
-                <strong data-stat-value="instagram">0</strong>
-                <em data-stat-percent="instagram">0%</em>
-              </div>
-              <div class="legend-item legend-tiktok">
-                <span class="legend-dot"></span>
-                <img src="../icons/platform-tiktok.svg" alt="">
-                <span>TikTok</span>
-                <strong data-stat-value="tiktok">0</strong>
-                <em data-stat-percent="tiktok">0%</em>
-              </div>
-              <div class="legend-item legend-youtube">
-                <span class="legend-dot"></span>
-                <img src="../icons/platform-youtube.svg" alt="">
-                <span>YouTube</span>
-                <strong data-stat-value="youtube">0</strong>
-                <em data-stat-percent="youtube">0%</em>
-              </div>
-            </div>
+        <section class="today-summary" id="today-summary" aria-labelledby="today-note">
+          <p class="today-headline">
+            <strong id="today-count">0</strong>
+            <span id="today-note" data-i18n="periodNoteToday">feeds stopped today</span>
+          </p>
+          <div class="today-peak" id="today-peak" hidden>
+            <p id="today-peak-label"></p>
+            <p id="today-peak-hour"></p>
           </div>
         </section>
+
+        <p class="home-empty" id="home-empty" data-i18n="homeEmpty" hidden>Nothing has been stopped yet. Open Instagram, TikTok or YouTube and it will show up here.</p>
+
+        <section class="recent-blocks" id="recent-section" aria-labelledby="recent-blocks-heading">
+          <h3 id="recent-blocks-heading" data-i18n="recentBlocksTitle">Recently stopped</h3>
+          <ol id="recent-blocks"></ol>
+        </section>
+
       </section>
 
       <section class="app-page" id="applications-page" data-page="applications" hidden>
         <div class="page-heading">
-          <div class="page-kicker-row">
-            <p class="page-kicker" data-i18n="applicationsPageEyebrow">Applications</p>
-            <em class="beta-badge" data-i18n="betaLabel">Beta</em>
-          </div>
-          <h2 data-i18n="applicationsPageTitle">Choose what AwayDoomscrollin' protects</h2>
-          <p data-i18n="applicationsPageDescription">Control protection for each platform. Changes are saved immediately.</p>
+          <h2 data-i18n="applicationsPageTitle">Platforms</h2>
         </div>
 
         <section id="site-access-warning" class="site-access-warning" hidden>
-          <strong data-i18n="siteAccessRequired">Site access is required</strong>
-          <p data-i18n="siteAccessDescription">Allow access to the supported sites so protection can run automatically, without clicking the extension first.</p>
-          <button id="grant-site-access" type="button" data-i18n="grantSiteAccess">Allow supported sites</button>
+          <strong data-i18n="siteAccessRequired">Site access needed</strong>
+          <p data-i18n="siteAccessDescription">Allow access to the supported sites so protection starts on its own, without clicking the extension first.</p>
+          <button id="grant-site-access" class="text-button" type="button" data-i18n="grantSiteAccess">Allow supported sites</button>
         </section>
 
         <div class="platform-tabs" role="tablist" aria-label="Platforms" data-i18n-aria-label="platformsLabel">
           <button class="platform-tab" id="instagram-tab" type="button" role="tab" aria-selected="true" aria-controls="instagram-panel" data-platform="instagram">
-            <img src="../icons/platform-instagram.svg" alt="">
+            <img src="../icons/platform-instagram.svg" alt="" width="18" height="18">
             <span>Instagram</span>
           </button>
           <button class="platform-tab" id="tiktok-tab" type="button" role="tab" aria-selected="false" aria-controls="tiktok-panel" data-platform="tiktok" tabindex="-1">
-            <img src="../icons/platform-tiktok.svg" alt="">
+            <img src="../icons/platform-tiktok.svg" alt="" width="18" height="18">
             <span>TikTok</span>
           </button>
           <button class="platform-tab" id="youtube-tab" type="button" role="tab" aria-selected="false" aria-controls="youtube-panel" data-platform="youtube" tabindex="-1">
-            <img src="../icons/platform-youtube.svg" alt="">
+            <img src="../icons/platform-youtube.svg" alt="" width="18" height="18">
             <span>YouTube</span>
           </button>
         </div>
 
         <section class="settings platform-panel" id="instagram-panel" role="tabpanel" aria-labelledby="instagram-tab">
-          <h2 data-i18n="instagramSettingsHeading">Instagram protection</h2>
           <label class="setting-row">
-            <span>
-              <strong data-i18n="instagramSetting">Instagram Reels &amp; Feed</strong>
-              <small data-i18n="instagramSettingDescription">One switch controls Instagram's distracting feed areas.</small>
-            </span>
-            <input type="checkbox" data-setting="protectInstagram">
+            <strong data-i18n="instagramSetting">Protect Instagram</strong>
+            <input class="visually-hidden" type="checkbox" role="switch" data-setting="protectInstagram">
+            <span class="toggle-track" aria-hidden="true"><span></span></span>
           </label>
+          <div class="disable-confirm" data-disable-confirm="protectInstagram" role="group" aria-labelledby="instagram-disable-title" aria-describedby="instagram-disable-description instagram-disable-wait" hidden>
+            <strong id="instagram-disable-title" data-disable-title>Turn off protection?</strong>
+            <p id="instagram-disable-description" data-i18n="popupDisableDescription">The urge to scroll usually passes in a few seconds. If you turn it off, feeds stay open until you turn protection back on.</p>
+            <span id="instagram-disable-wait" class="visually-hidden" data-disable-wait></span>
+            <div class="disable-confirm-actions">
+              <button type="button" class="disable-keep" data-disable-keep data-i18n="popupDisableKeep">Keep it on</button>
+              <button type="button" class="disable-off" data-disable-off data-i18n="popupDisableButton">Turn off anyway</button>
+            </div>
+          </div>
           <fieldset class="mode-selector" data-instagram-mode-selector>
-            <legend data-i18n="instagramModeHeading">Protection mode</legend>
+            <legend class="visually-hidden" data-i18n="instagramModeHeading">Protection mode</legend>
             <div class="mode-options">
               <label class="mode-option">
                 <input type="radio" name="instagram-protection-mode" value="strict" data-instagram-mode>
-                <span data-i18n="instagramStrictMode">Strict Mode</span>
+                <span class="mode-face"><span class="mode-name"><span data-i18n="instagramStrictMode">Strict Mode</span> <small class="mode-badge" data-i18n="recommendedLabel">Recommended</small></span><small class="mode-summary" data-i18n="instagramStrictModeDescription"></small></span>
               </label>
               <label class="mode-option">
                 <input type="radio" name="instagram-protection-mode" value="balanced" data-instagram-mode>
-                <span data-i18n="instagramBalancedMode">Balanced Mode</span>
+                <span class="mode-face"><span class="mode-name"><span data-i18n="instagramBalancedMode">Balanced Mode</span></span><small class="mode-summary" data-i18n="instagramBalancedModeDescription"></small></span>
               </label>
             </div>
-            <p id="instagram-mode-description" class="mode-description" aria-live="polite">Stories and profile posts are covered along with Home, Explore, and Reels.</p>
           </fieldset>
-          <div class="scope-details">
-            <p><span class="scope-icon scope-icon-protected" aria-hidden="true">&times;</span><span class="visually-hidden" data-i18n="protectedAreasLabel">Interrupted</span><span data-i18n="instagramProtectedAreas">Reels, Home, and Explore feeds</span></p>
-            <p><span class="scope-icon scope-icon-available" aria-hidden="true">&#10003;</span><span class="visually-hidden" data-i18n="availableAreasLabel">Available</span><span data-i18n="instagramAvailableAreas">DMs, profiles, comments, and settings</span></p>
-          </div>
         </section>
 
         <section class="settings platform-panel" id="tiktok-panel" role="tabpanel" aria-labelledby="tiktok-tab" hidden>
-          <h2 data-i18n="tiktokSettingsHeading">TikTok protection</h2>
           <label class="setting-row">
-            <span>
-              <strong data-i18n="tiktokSetting">TikTok Feed</strong>
-              <small data-i18n="tiktokSettingDescription">One switch controls supported TikTok feeds and videos.</small>
-            </span>
-            <input type="checkbox" data-setting="protectTikTok">
+            <strong data-i18n="tiktokSetting">Protect TikTok</strong>
+            <input class="visually-hidden" type="checkbox" role="switch" data-setting="protectTikTok">
+            <span class="toggle-track" aria-hidden="true"><span></span></span>
           </label>
+          <div class="disable-confirm" data-disable-confirm="protectTikTok" role="group" aria-labelledby="tiktok-disable-title" aria-describedby="tiktok-disable-description tiktok-disable-wait" hidden>
+            <strong id="tiktok-disable-title" data-disable-title>Turn off protection?</strong>
+            <p id="tiktok-disable-description" data-i18n="popupDisableDescription">The urge to scroll usually passes in a few seconds. If you turn it off, feeds stay open until you turn protection back on.</p>
+            <span id="tiktok-disable-wait" class="visually-hidden" data-disable-wait></span>
+            <div class="disable-confirm-actions">
+              <button type="button" class="disable-keep" data-disable-keep data-i18n="popupDisableKeep">Keep it on</button>
+              <button type="button" class="disable-off" data-disable-off data-i18n="popupDisableButton">Turn off anyway</button>
+            </div>
+          </div>
           <fieldset class="mode-selector" data-tiktok-mode-selector>
-            <legend data-i18n="tiktokModeHeading">Protection mode</legend>
+            <legend class="visually-hidden" data-i18n="tiktokModeHeading">Protection mode</legend>
             <div class="mode-options">
               <label class="mode-option">
                 <input type="radio" name="tiktok-protection-mode" value="strict" data-tiktok-mode>
-                <span data-i18n="tiktokStrictMode">Strict Mode</span>
+                <span class="mode-face"><span class="mode-name"><span data-i18n="tiktokStrictMode">Strict Mode</span> <small class="mode-badge" data-i18n="recommendedLabel">Recommended</small></span><small class="mode-summary" data-i18n="tiktokStrictModeDescription"></small></span>
               </label>
               <label class="mode-option">
                 <input type="radio" name="tiktok-protection-mode" value="balanced" data-tiktok-mode>
-                <span data-i18n="tiktokBalancedMode">Balanced Mode</span>
+                <span class="mode-face"><span class="mode-name"><span data-i18n="tiktokBalancedMode">Balanced Mode</span></span><small class="mode-summary" data-i18n="tiktokBalancedModeDescription"></small></span>
               </label>
             </div>
-            <p id="tiktok-mode-description" class="mode-description" aria-live="polite">Feeds and every video surface are covered; messaging remains available.</p>
           </fieldset>
-          <div class="scope-details">
-            <p><span class="scope-icon scope-icon-protected" aria-hidden="true">&times;</span><span class="visually-hidden" data-i18n="protectedAreasLabel">Interrupted</span><span data-i18n="tiktokProtectedAreas">For You, Following, Explore, LIVE, and chained video navigation</span></p>
-            <p><span class="scope-icon scope-icon-available" aria-hidden="true">&#10003;</span><span class="visually-hidden" data-i18n="availableAreasLabel">Available</span><span data-i18n="tiktokAvailableAreas">Messages; search, profiles, and Focused Viewing in Balanced Mode</span></p>
-          </div>
         </section>
 
         <section class="settings platform-panel" id="youtube-panel" role="tabpanel" aria-labelledby="youtube-tab" hidden>
-          <h2 data-i18n="youtubeSettingsHeading">YouTube protection</h2>
           <label class="setting-row">
-            <span>
-              <strong data-i18n="youtubeSetting">YouTube Shorts</strong>
-              <small data-i18n="youtubeSettingDescription">Controls recommendation loops and Shorts without judging videos by duration.</small>
-            </span>
-            <input type="checkbox" data-setting="protectYoutubeShorts">
+            <strong data-i18n="youtubeSetting">Protect YouTube</strong>
+            <input class="visually-hidden" type="checkbox" role="switch" data-setting="protectYoutubeShorts">
+            <span class="toggle-track" aria-hidden="true"><span></span></span>
           </label>
+          <div class="disable-confirm" data-disable-confirm="protectYoutubeShorts" role="group" aria-labelledby="youtube-disable-title" aria-describedby="youtube-disable-description youtube-disable-wait" hidden>
+            <strong id="youtube-disable-title" data-disable-title>Turn off protection?</strong>
+            <p id="youtube-disable-description" data-i18n="popupDisableDescription">The urge to scroll usually passes in a few seconds. If you turn it off, feeds stay open until you turn protection back on.</p>
+            <span id="youtube-disable-wait" class="visually-hidden" data-disable-wait></span>
+            <div class="disable-confirm-actions">
+              <button type="button" class="disable-keep" data-disable-keep data-i18n="popupDisableKeep">Keep it on</button>
+              <button type="button" class="disable-off" data-disable-off data-i18n="popupDisableButton">Turn off anyway</button>
+            </div>
+          </div>
           <fieldset class="mode-selector" data-youtube-mode-selector>
-            <legend data-i18n="youtubeModeHeading">Protection mode</legend>
+            <legend class="visually-hidden" data-i18n="youtubeModeHeading">Protection mode</legend>
             <div class="mode-options">
               <label class="mode-option">
                 <input type="radio" name="youtube-protection-mode" value="strict" data-youtube-mode>
-                <span data-i18n="youtubeStrictMode">Strict Mode</span>
+                <span class="mode-face"><span class="mode-name"><span data-i18n="youtubeStrictMode">Strict Mode</span> <small class="mode-badge" data-i18n="recommendedLabel">Recommended</small></span><small class="mode-summary" data-i18n="youtubeStrictModeDescription"></small></span>
               </label>
               <label class="mode-option">
                 <input type="radio" name="youtube-protection-mode" value="balanced" data-youtube-mode>
-                <span data-i18n="youtubeBalancedMode">Balanced Mode</span>
+                <span class="mode-face"><span class="mode-name"><span data-i18n="youtubeBalancedMode">Balanced Mode</span></span><small class="mode-summary" data-i18n="youtubeBalancedModeDescription"></small></span>
               </label>
             </div>
-            <p id="youtube-mode-description" class="mode-description" aria-live="polite">Home recommendations and every Shorts surface are protected; intentional YouTube tools remain available.</p>
           </fieldset>
-          <div class="scope-details">
-            <p><span class="scope-icon scope-icon-protected" aria-hidden="true">&times;</span><span class="visually-hidden" data-i18n="protectedAreasLabel">Interrupted</span><span data-i18n="youtubeProtectedAreas">Shorts feeds, chained navigation, autoplay, and recommendation loops</span></p>
-            <p><span class="scope-icon scope-icon-available" aria-hidden="true">&#10003;</span><span class="visually-hidden" data-i18n="availableAreasLabel">Available</span><span data-i18n="youtubeAvailableAreas">Search, subscriptions, channels, library, long videos, and Balanced Focused Viewing</span></p>
-          </div>
         </section>
 
-        <p id="save-status" class="save-status" aria-live="polite"></p>
+
+        <a class="guide-link" href="../guide/guide.html" target="_blank" rel="noreferrer" data-guide-link>
+          <span data-i18n="guideLink">What gets stopped</span>
+          <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M5 11l6-6M6 5h5v5"></path></svg>
+        </a>
+      </section>
+
+      <section class="app-page" id="analytics-page" data-page="analytics" hidden>
+        <div class="page-heading">
+          <h2 id="statistics-heading" data-i18n="analyticsNavigationLabel">Analytics</h2>        </div>
+
+        <section class="statistics" aria-labelledby="statistics-heading">
+          <div class="period-tabs" role="tablist" aria-labelledby="statistics-heading">
+            <button type="button" role="tab" id="period-today" aria-selected="false" aria-controls="statistics-panel" data-period="today" data-i18n="periodToday" tabindex="-1">Today</button>
+            <button type="button" role="tab" id="period-week" aria-selected="true" aria-controls="statistics-panel" data-period="week" data-i18n="periodWeek">This week</button>
+            <button type="button" role="tab" id="period-month" aria-selected="false" aria-controls="statistics-panel" data-period="month" data-i18n="periodMonth" tabindex="-1">This month</button>
+            <button type="button" role="tab" id="period-all" aria-selected="false" aria-controls="statistics-panel" data-period="all" data-i18n="periodAll" tabindex="-1">All time</button>
+          </div>
+          <div id="statistics-panel" role="tabpanel" aria-labelledby="period-week">
+            <p class="statistics-total">
+              <strong id="intervention-count">0</strong>
+              <span id="statistics-period-note">feeds stopped this week</span>
+            </p>
+            <div class="chart-legend">
+              <div class="legend-item legend-instagram">
+                <img src="../icons/platform-instagram.svg" alt="" width="18" height="18">
+                <span>Instagram</span>
+                <p><strong data-stat-value="instagram">0</strong> <em data-stat-percent="instagram">0%</em></p>
+              </div>
+              <div class="legend-item legend-tiktok">
+                <img src="../icons/platform-tiktok.svg" alt="" width="18" height="18">
+                <span>TikTok</span>
+                <p><strong data-stat-value="tiktok">0</strong> <em data-stat-percent="tiktok">0%</em></p>
+              </div>
+              <div class="legend-item legend-youtube">
+                <img src="../icons/platform-youtube.svg" alt="" width="18" height="18">
+                <span>YouTube</span>
+                <p><strong data-stat-value="youtube">0</strong> <em data-stat-percent="youtube">0%</em></p>
+              </div>
+            </div>
+            <div class="week-chart" aria-hidden="true" id="week-chart"></div>
+            <ul class="visually-hidden" id="week-chart-text"></ul>
+            <dl class="statistics-insights">
+              <div>
+                <dt id="busiest-hour-label" data-i18n="busiestHourLabel">Busiest hour</dt>
+                <dd id="busiest-hour">–</dd>
+              </div>
+            </dl>
+          </div>
+        </section>
       </section>
 
       <section class="app-page" id="about-page" data-page="about" hidden>
         <div class="page-heading">
-          <p class="page-kicker" data-i18n="aboutPageEyebrow">About</p>
-          <h2 data-i18n="aboutPageTitle">Privacy-conscious protection</h2>
-          <p data-i18n="aboutPageDescription">AwayDoomscrollin' Browser is a free and open-source Resolve Community project.</p>
+          <h2 data-i18n="aboutPageTitle">About</h2>
         </div>
 
         <section class="about-card">
           <div class="about-product">
-            <img src="../icons/icon-48.png" alt="">
+            <img src="../icons/icon-48.png" srcset="../icons/icon-96.png 2x" alt="" width="36" height="36">
             <div>
               <strong>AwayDoomscrollin' Browser</strong>
-              <span><span data-i18n="versionLabel">Version</span> <span data-version>0.3.0</span></span>
+              <span><span data-i18n="versionLabel">Version</span> <span data-version>1.0.0</span></span>
             </div>
           </div>
           <div class="language-setting">
-            <span data-i18n="languageSettingLabel">Language</span>
-            <div class="language-options" role="group" aria-label="Language" data-i18n-aria-label="languageSettingLabel">
-              <button type="button" data-popup-language="tr" aria-pressed="false">Türkçe</button>
+            <span id="language-label" data-i18n="languageSettingLabel">Language</span>
+            <div class="language-options" role="group" aria-labelledby="language-label">
               <button type="button" data-popup-language="en" aria-pressed="false">English</button>
+              <button type="button" data-popup-language="tr" aria-pressed="false">Türkçe</button>
             </div>
           </div>
-          <p data-i18n="localOnlyNotice">No telemetry. Settings and data stay in this browser.</p>
         </section>
 
-        <nav class="about-links" aria-label="Links">
-          <a href="https://buy.polar.sh/polar_cl_RclX9afTZaH2T0Qed3x1jZuKg2lLwwkf9t8LB2foPA8" target="_blank" rel="noreferrer" class="about-link-featured" data-donate-link>
-            <span class="about-link-icon about-link-icon-polar" aria-hidden="true">💖</span>
-            <span><strong data-i18n="donateLink">Donate &amp; Support</strong><small data-i18n="donateLinkDescription">Support the open-source development on Polar</small></span>
-            <span aria-hidden="true">&#8599;</span>
+        <nav class="about-links" aria-label="Support" data-i18n-aria-label="supportLabel">
+          <a href="mailto:support@awaydoomscrollin.com" data-contact-link data-copy-email="support@awaydoomscrollin.com" aria-describedby="contact-description">
+            <span class="about-link-icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3.5" y="6" width="17" height="12.5" rx="2"></rect><path d="m4.5 7.5 7.5 5.5 7.5-5.5"></path></svg></span>
+            <span><strong data-i18n="contactLink">Write to us</strong><small id="contact-description">support@awaydoomscrollin.com</small></span>
+            <span class="about-link-arrow" aria-hidden="true"><svg viewBox="0 0 16 16" focusable="false"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"></rect><path d="M10.5 3.5V3A1.5 1.5 0 0 0 9 1.5H4A1.5 1.5 0 0 0 2.5 3v5A1.5 1.5 0 0 0 4 9.5h.5"></path></svg></span>
           </a>
-          <a href="https://awaydoomscrollin.com/en/" target="_blank" rel="noreferrer" data-website-link>
-            <span class="about-link-icon" aria-hidden="true">A</span>
-            <span><strong>awaydoomscrollin.com</strong><small data-i18n="productWebsiteDescription">Product website and Android app</small></span>
-            <span aria-hidden="true">&#8599;</span>
+          <a href="../guide/guide.html" target="_blank" rel="noreferrer" data-guide-link aria-describedby="guide-description">
+            <span class="about-link-icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"></circle><path d="M9.6 9.6a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.1-2.4 3.6"></path><path d="M12 16.8h.01"></path></svg></span>
+            <span><strong data-i18n="guideLink">What gets stopped</strong><small id="guide-description" data-i18n="guideLinkDescription">What each mode covers on each platform</small></span>
+            <span class="about-link-arrow" aria-hidden="true"><svg viewBox="0 0 16 16" focusable="false"><path d="M5 11l6-6M6 5h5v5"></path></svg></span>
           </a>
-          <a href="https://resolvecommunity.com/en/" target="_blank" rel="noreferrer" data-community-link>
-            <span class="about-link-icon" aria-hidden="true">R</span>
-            <span><strong>Resolve Community</strong><small data-i18n="communityWebsiteDescription">Meet the independent initiative behind the project</small></span>
-            <span aria-hidden="true">&#8599;</span>
+        </nav>
+
+        <nav class="about-links" aria-label="Links" data-i18n-aria-label="linksLabel">
+          <a href="https://buy.polar.sh/polar_cl_RclX9afTZaH2T0Qed3x1jZuKg2lLwwkf9t8LB2foPA8" target="_blank" rel="noreferrer" data-donate-link aria-describedby="donate-description">
+            <span class="about-link-icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 20s-7.5-4.6-7.5-10.1A4.4 4.4 0 0 1 12 7.3a4.4 4.4 0 0 1 7.5 2.6C19.5 15.4 12 20 12 20z"></path></svg></span>
+            <span><strong data-i18n="donateLink">Donate</strong><small id="donate-description" data-i18n="donateLinkDescription">Support open-source development on Polar</small></span>
+            <span class="about-link-arrow" aria-hidden="true"><svg viewBox="0 0 16 16" focusable="false"><path d="M5 11l6-6M6 5h5v5"></path></svg></span>
           </a>
-          <a href="https://awaydoomscrollin.com/en/privacy" target="_blank" rel="noreferrer" data-privacy-link>
-            <span class="about-link-icon" aria-hidden="true">🛡️</span>
-            <span><strong data-i18n="privacyLink">Privacy</strong><small data-i18n="privacyLinkDescription">Read the extension's complete privacy disclosure</small></span>
-            <span aria-hidden="true">&#8599;</span>
+          <a href="https://awaydoomscrollin.com/en/" target="_blank" rel="noreferrer" data-website-link aria-describedby="website-description">
+            <span class="about-link-icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"></circle><path d="M3.5 12h17"></path><path d="M12 3.5c2.4 2.4 3.6 5.2 3.6 8.5s-1.2 6.1-3.6 8.5c-2.4-2.4-3.6-5.2-3.6-8.5s1.2-6.1 3.6-8.5z"></path></svg></span>
+            <span><strong>awaydoomscrollin.com</strong><small id="website-description" data-i18n="productWebsiteDescription">Project website and Android app</small></span>
+            <span class="about-link-arrow" aria-hidden="true"><svg viewBox="0 0 16 16" focusable="false"><path d="M5 11l6-6M6 5h5v5"></path></svg></span>
+          </a>
+          <a href="https://resolvecommunity.com/en/" target="_blank" rel="noreferrer" data-community-link aria-describedby="community-description">
+            <span class="about-link-icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="9" cy="8.5" r="3"></circle><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"></path><circle cx="16.8" cy="9.5" r="2.4"></circle><path d="M15.6 14.2c2.4-.3 4.3 1.2 4.9 4.3"></path></svg></span>
+            <span><strong>resolvecommunity.com</strong><small id="community-description" data-i18n="communityWebsiteDescription">The independent community behind the project</small></span>
+            <span class="about-link-arrow" aria-hidden="true"><svg viewBox="0 0 16 16" focusable="false"><path d="M5 11l6-6M6 5h5v5"></path></svg></span>
+          </a>
+          <a href="https://github.com/ResolveCommunity/AwayDoomscrollin-Browser" target="_blank" rel="noreferrer" data-source-link aria-describedby="source-description">
+            <span class="about-link-icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m8.5 8-4 4 4 4"></path><path d="m15.5 8 4 4-4 4"></path><path d="m13.5 5.5-3 13"></path></svg></span>
+            <span><strong data-i18n="sourceCodeLink">GitHub</strong><small id="source-description" data-i18n="sourceCodeDescription">Open source under GPL-3.0</small></span>
+            <span class="about-link-arrow" aria-hidden="true"><svg viewBox="0 0 16 16" focusable="false"><path d="M5 11l6-6M6 5h5v5"></path></svg></span>
+          </a>
+          <a href="https://awaydoomscrollin.com/en/privacy/" target="_blank" rel="noreferrer" data-privacy-link aria-describedby="privacy-description">
+            <span class="about-link-icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="5" y="10.5" width="14" height="9.5" rx="2.2"></rect><path d="M8.3 10.5V8a3.7 3.7 0 0 1 7.4 0v2.5"></path><path d="M12 14.4v2"></path></svg></span>
+            <span><strong data-i18n="privacyLink">Privacy policy</strong><small id="privacy-description" data-i18n="privacyLinkDescription">What the extension stores, and what it never does</small></span>
+            <span class="about-link-arrow" aria-hidden="true"><svg viewBox="0 0 16 16" focusable="false"><path d="M5 11l6-6M6 5h5v5"></path></svg></span>
           </a>
         </nav>
       </section>
 
-      <nav class="main-navigation" aria-label="Extension sections" data-i18n-aria-label="mainNavigationLabel">
+      <p id="save-status" class="save-status" aria-live="polite"></p>
+
+      <nav class="main-navigation" aria-label="Menu" data-i18n-aria-label="mainNavigationLabel">
         <button class="main-navigation-item is-active" type="button" data-page-target="summary" aria-controls="summary-page" aria-current="page">
           <span class="main-navigation-icon" aria-hidden="true">
             <svg viewBox="0 0 24 24"><path d="M3.5 11.2 12 4l8.5 7.2"></path><path d="M5.8 10v9.5h12.4V10"></path><path d="M9.5 19.5v-5.8h5v5.8"></path></svg>
           </span>
-          <span data-i18n="summaryNavigationLabel">Summary</span>
+          <span data-i18n="summaryNavigationLabel">Home</span>
         </button>
         <button class="main-navigation-item" type="button" data-page-target="applications" aria-controls="applications-page">
           <span class="main-navigation-icon" aria-hidden="true">
             <svg viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1.5"></rect><rect x="14" y="4" width="6" height="6" rx="1.5"></rect><rect x="4" y="14" width="6" height="6" rx="1.5"></rect><rect x="14" y="14" width="6" height="6" rx="1.5"></rect></svg>
           </span>
-          <span data-i18n="applicationsNavigationLabel">Applications</span>
+          <span data-i18n="applicationsNavigationLabel">Platforms</span>
+        </button>
+        <button class="main-navigation-item" type="button" data-page-target="analytics" aria-controls="analytics-page">
+          <span class="main-navigation-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M4.5 19.5h15"></path><path d="M7.5 16v-5"></path><path d="M12 16V7"></path><path d="M16.5 16v-3"></path></svg>
+          </span>
+          <span data-i18n="analyticsNavigationLabel">Analytics</span>
         </button>
         <button class="main-navigation-item" type="button" data-page-target="about" aria-controls="about-page">
           <span class="main-navigation-icon" aria-hidden="true">

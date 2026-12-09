@@ -1,7 +1,14 @@
+// Chrome runs this file as a service worker and loads the shared rules here;
+// Firefox lists route-rules.js before this file in the manifest.
+if (typeof importScripts === "function" && !globalThis.AwayDoomscrollinRouteRules) {
+  importScripts("../content/route-rules.js");
+}
+
 (function initializeBackground() {
   "use strict";
 
   const extensionApi = globalThis.browser || globalThis.chrome;
+  const rules = globalThis.AwayDoomscrollinRouteRules;
   const platformDefaults = {
     protectInstagram: true,
     protectTikTok: true,
@@ -45,7 +52,7 @@
     } else {
       text = "ON";
       color = "#159ba6";
-      title = message("badgeProtectionActive").replace("$COUNT$", String(activeCount));
+      title = message("badgeProtectionActive").replace("{count}", String(activeCount));
     }
 
     await Promise.all([
@@ -59,8 +66,27 @@
     void updateActionBadge().catch(() => {});
   }
 
+  // The day streak in the menu counts only while all three platforms are
+  // protected. Turning any one off ends it (stored as 0); it starts again
+  // when all three are on.
+  async function syncStreak() {
+    const current = await extensionApi.storage.local.get({
+      ...platformDefaults,
+      protectionStreakStartedAt: 0
+    });
+    const allOn = Object.keys(platformDefaults).every((key) => current[key] === true);
+    const running = Number.isSafeInteger(current.protectionStreakStartedAt) &&
+      current.protectionStreakStartedAt > 0;
+    if (!allOn && running) {
+      await extensionApi.storage.local.set({ protectionStreakStartedAt: 0 });
+    } else if (allOn && !running) {
+      await extensionApi.storage.local.set({ protectionStreakStartedAt: Date.now() });
+    }
+  }
+
   extensionApi.runtime.onInstalled.addListener((details) => {
     refreshActionBadge();
+    void syncStreak().catch(() => {});
     if (details.reason !== "install") {
       return;
     }
@@ -70,10 +96,45 @@
     });
   });
 
-  extensionApi.runtime.onStartup.addListener(refreshActionBadge);
+  extensionApi.runtime.onStartup.addListener(() => {
+    refreshActionBadge();
+    void syncStreak().catch(() => {});
+  });
+
+  // Every stopped feed is recorded here, one after another. Content scripts
+  // in several tabs used to read, change and write the counters themselves,
+  // so two stops at the same moment could overwrite each other.
+  const STAT_KEYS = [
+    "interventionCount",
+    "instagramInterventionCount",
+    "tiktokInterventionCount",
+    "youtubeInterventionCount",
+    "interventionDaily",
+    "recentInterventions"
+  ];
+  let recordQueue = Promise.resolve();
+
+  function recordIntervention(platform) {
+    recordQueue = recordQueue.then(async () => {
+      const stored = await extensionApi.storage.local.get(STAT_KEYS);
+      await extensionApi.storage.local.set(rules.incrementInterventionCounters(stored, platform));
+    }).catch(() => {});
+    return recordQueue;
+  }
+
+  extensionApi.runtime.onMessage.addListener((message, sender, sendResponse) => {
+    if (!message || message.type !== "away-record-intervention" || !rules ||
+      sender?.id !== extensionApi.runtime.id ||
+      !["instagram", "tiktok", "youtube"].includes(message.platform)) {
+      return false;
+    }
+    void recordIntervention(message.platform).then(() => sendResponse({ recorded: true }));
+    return true;
+  });
   extensionApi.storage.onChanged.addListener((changes, areaName) => {
     if (areaName === "local" && Object.keys(platformDefaults).some((key) => changes[key])) {
       refreshActionBadge();
+      void syncStreak().catch(() => {});
     }
   });
   extensionApi.permissions.onAdded.addListener(refreshActionBadge);

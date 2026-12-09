@@ -13,7 +13,7 @@ body {
   margin: 0;
   color: #edf7ff;
   background:
-    radial-gradient(circle at 80% 0, rgba(32, 220, 231, 0.13), transparent 34rem),
+    radial-gradient(circle at 80% 0, rgba(0, 240, 255, 0.13), transparent 34rem),
     #050a12;
 }
 
@@ -39,7 +39,7 @@ footer {
 
 .eyebrow {
   margin: 0 0 10px;
-  color: #50e6ef;
+  color: #00f0ff;
   font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.14em;
@@ -60,6 +60,13 @@ h1 {
 
 h2 {
   font-size: 22px;
+}
+
+h3 {
+  margin: 22px 0 6px;
+  color: #e6eef7;
+  font-size: 15px;
+  letter-spacing: -0.01em;
 }
 
 p {
@@ -88,7 +95,7 @@ a {
 }
 
 a:focus-visible {
-  outline: 3px solid rgba(80, 230, 239, 0.34);
+  outline: 3px solid rgba(0, 240, 255, 0.34);
   outline-offset: 3px;
 }
 

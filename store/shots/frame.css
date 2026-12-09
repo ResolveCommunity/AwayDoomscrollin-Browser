@@ -1,0 +1,217 @@
+/* Store images: 1280 × 800 (screenshots), 440 × 280 (promo tile) and
+   1400 × 560 (marquee tile). Same fonts and colours as the extension. */
+@font-face {
+  font-family: "Manrope";
+  font-weight: 200 800;
+  src: url("/src/common/fonts/manrope-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: "Manrope";
+  font-weight: 200 800;
+  src: url("/src/common/fonts/manrope-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  overflow: hidden;
+  background: #0b0f14;
+}
+
+body {
+  color: #e6edf3;
+  font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+}
+
+.frame {
+  position: relative;
+  display: grid;
+  grid-template-columns: 440px 1fr;
+  align-items: center;
+  gap: 48px;
+  width: 1280px;
+  height: 800px;
+  padding: 0 72px;
+  background:
+    radial-gradient(50rem 30rem at 85% 10%, rgba(0, 240, 255, 0.12), transparent 70%),
+    radial-gradient(40rem 26rem at 5% 100%, rgba(46, 230, 140, 0.07), transparent 70%),
+    #0b0f14;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.brand img {
+  border-radius: 9px;
+}
+
+.brand > div {
+  padding-left: 12px;
+  border-left: 1px solid #2c3641;
+}
+
+.brand small {
+  display: block;
+  color: #74808d;
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.brand p {
+  margin: 0;
+  line-height: 24px;
+  font-family: "Manrope", sans-serif;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.brand span {
+  color: #00f0ff;
+}
+
+h1 {
+  margin: 40px 0 0;
+  font-family: "Manrope", sans-serif;
+  font-size: 46px;
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: -0.03em;
+}
+
+.subline {
+  margin: 20px 0 0;
+  color: #a9b5c1;
+  font-size: 20px;
+  line-height: 1.5;
+}
+
+.note {
+  position: absolute;
+  right: 72px;
+  bottom: 28px;
+  left: 72px;
+  margin: 0;
+  color: #74808d;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.device {
+  display: grid;
+  place-items: center;
+}
+
+iframe {
+  display: block;
+  border: 1px solid #2c3641;
+  border-radius: 16px;
+  background: #0b0f14;
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(0, 240, 255, 0.05);
+}
+
+/* The menu at its real size. */
+[data-kind="popup"] iframe {
+  width: 480px;
+  height: 600px;
+}
+
+/* Full pages, drawn wide and shown smaller. */
+[data-kind="page"] .device {
+  overflow: hidden;
+  width: 640px;
+  height: 640px;
+  border: 1px solid #2c3641;
+  border-radius: 16px;
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.55);
+}
+
+[data-kind="page"] iframe {
+  width: 860px;
+  height: 860px;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  transform: scale(0.744);
+  transform-origin: top left;
+  place-self: start;
+}
+
+/* The setup page is short: the frame ends with it. */
+[data-shot="setup"] .device {
+  height: 548px;
+}
+
+/* A real screenshot of a covered feed: the page without its empty right side. */
+[data-kind="image"] .device {
+  overflow: hidden;
+  /* Narrower than the 620 px screenshot, so it is shown slightly smaller,
+     never enlarged: enlarging made it look pixelated. */
+  width: 560px;
+  height: 560px;
+  border: 1px solid #2c3641;
+  border-radius: 16px;
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.55);
+  place-items: start;
+}
+
+/* The feed column only (store/shots/curtain-{lang}.png is cut to it). */
+[data-kind="image"] .device {
+  background: #0c1014; /* Instagram's own dark background */
+}
+
+[data-kind="image"] .device img {
+  display: block;
+  width: calc(100% - 24px);
+  height: auto;
+  margin-left: 24px; /* room before the tabs, which sit at the cut edge */
+}
+
+/* Marquee tile, 1400 × 560: the curtain screenshot, wide. */
+[data-shot="marquee"] {
+  grid-template-columns: 520px 1fr;
+  gap: 64px;
+  width: 1400px;
+  height: 560px;
+  padding: 0 88px;
+}
+
+[data-shot="marquee"] .device {
+  width: 520px;
+  height: 440px;
+  justify-self: end;
+}
+
+/* Drop the empty strip above the tabs, so the curtain text sits higher. */
+[data-shot="marquee"] .device img {
+  margin-top: -28px;
+}
+
+/* Promo tile, 440 × 280. */
+[data-shot="promo"] {
+  grid-template-columns: 1fr;
+  align-content: center;
+  gap: 0;
+  width: 440px;
+  height: 280px;
+  padding: 0 32px;
+}
+
+[data-shot="promo"] h1 {
+  margin-top: 22px;
+  font-size: 30px;
+}
+
+[data-shot="promo"] .subline {
+  margin-top: 8px;
+  font-size: 16px;
+}

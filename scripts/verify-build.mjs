@@ -64,7 +64,8 @@ async function verifyTarget(target) {
     throw new Error("chrome: onboarding service worker is missing");
   }
   if (target === "firefox") {
-    if (JSON.stringify(manifest.background?.scripts) !== JSON.stringify(["background/background.js"])) {
+    if (JSON.stringify(manifest.background?.scripts) !==
+      JSON.stringify(["content/route-rules.js", "background/background.js"])) {
       throw new Error("firefox: onboarding background script is missing");
     }
     const required = manifest.browser_specific_settings?.gecko?.data_collection_permissions?.required;
@@ -116,6 +117,10 @@ async function verifyTarget(target) {
   }
   await assertFile(join(root, "privacy", "privacy.html"));
   await assertFile(join(root, "privacy", "privacy.css"));
+  await assertFile(join(root, "guide", "guide.html"));
+  await assertFile(join(root, "guide", "guide.css"));
+  await assertFile(join(root, "guide", "guide.js"));
+  await assertFile(join(root, "fonts", "OFL.txt"));
   await assertFile(join(root, "onboarding", "onboarding.html"));
   await assertFile(join(root, "onboarding", "onboarding.css"));
   await assertFile(join(root, "onboarding", "onboarding.js"));

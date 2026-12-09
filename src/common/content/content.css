@@ -59,7 +59,7 @@
   align-self: stretch !important;
   width: 1px !important;
   min-height: 42px !important;
-  background: rgba(80, 230, 239, 0.34) !important;
+  background: rgba(0, 240, 255, 0.34) !important;
 }
 
 #away-doomscrollin-intervention .away-doomscrollin-brand-copy {
@@ -89,7 +89,7 @@
 
 #away-doomscrollin-intervention .away-doomscrollin-eyebrow {
   margin: 0 0 12px !important;
-  color: #50e6ef !important;
+  color: #00f0ff !important;
   font-size: 12px !important;
   font-weight: 800 !important;
   letter-spacing: 0.16em !important;
@@ -139,9 +139,9 @@
 
 #away-doomscrollin-intervention .away-doomscrollin-button:hover,
 #away-doomscrollin-intervention .away-doomscrollin-button:focus-visible {
-  border-color: rgba(80, 230, 239, 0.76) !important;
-  background: rgba(80, 230, 239, 0.12) !important;
-  outline: 3px solid rgba(80, 230, 239, 0.24) !important;
+  border-color: rgba(0, 240, 255, 0.76) !important;
+  background: rgba(0, 240, 255, 0.12) !important;
+  outline: 3px solid rgba(0, 240, 255, 0.24) !important;
   outline-offset: 2px !important;
 }
 
@@ -168,6 +168,11 @@
   font-size: 13px !important;
 }
 
+#away-doomscrollin-intervention .away-doomscrollin-button:disabled {
+  opacity: 0.55 !important;
+  cursor: default !important;
+}
+
 #away-doomscrollin-intervention .away-doomscrollin-website {
   display: inline-block !important;
   margin: 22px auto 0 !important;
@@ -187,7 +192,7 @@
 
 #away-doomscrollin-intervention .away-doomscrollin-website:focus-visible {
   border-radius: 6px !important;
-  outline: 3px solid rgba(80, 230, 239, 0.28) !important;
+  outline: 3px solid rgba(0, 240, 255, 0.28) !important;
   outline-offset: 2px !important;
 }
 
@@ -211,27 +216,17 @@ html[data-away-instagram-media-protection] :is(main, [role="main"]) article:not(
   visibility: hidden !important;
 }
 
-/* Balanced mode briefly holds an individual /p/ page closed while Instagram's
-   canonical metadata confirms whether it is a normal post or a Reel alias. */
-html[data-away-instagram-post-classifying] :is(main, [role="main"]) article:not([aria-roledescription="message"]) {
-  position: relative !important;
-  isolation: isolate !important;
-}
-
-html[data-away-instagram-post-classifying] :is(main, [role="main"]) article:not([aria-roledescription="message"])::after {
-  content: "" !important;
-  position: absolute !important;
-  inset: 0 !important;
-  background: #000 !important;
-  z-index: 11 !important;
-  pointer-events: auto !important;
-}
-
-html[data-away-instagram-post-classifying] :is(main, [role="main"]) article:not([aria-roledescription="message"]) :is(img, video, canvas) {
+/* Strict mode: story rings (role="button" list items with a <canvas> ring)
+   stay hidden from their first painted frame and on an outgoing Home page
+   that Instagram keeps on screen after the URL has already changed. The
+   in-place shroud (instagramStoryTrayItems) adds the shield on Home and is
+   the fallback where :has() is unsupported (Chrome < 105). */
+html[data-away-instagram-strict] :is(main, [role="main"]) li [role="button"]:has(canvas):not(article *) :is(img, canvas) {
   visibility: hidden !important;
 }
 
-html[data-away-tiktok-redirecting] body {
+/* A blocked item is being left: hide it until the next page loads. */
+html[data-away-redirecting] body {
   visibility: hidden !important;
 }
 
@@ -258,6 +253,24 @@ html[data-away-tiktok-covered] [data-key-interaction="video_card"] > :not(.away-
 }
 
 html[data-away-tiktok-covered] video {
+  visibility: hidden !important;
+}
+
+/* Strict TikTok covers every feed, Explore, profile, search and message card
+   in place. Hide their media from the first rendered frame, before the cover
+   attaches, and on an outgoing page that TikTok keeps painted after the URL
+   has already changed. Keyed to TikTok's own markers, not to the route.
+   A single video page is built from the same feed markers; there Focused
+   Viewing owns the page and keeps only the chosen video. */
+html[data-away-tiktok-strict]:not([data-away-tiktok-focused-video]) :is(
+  [data-e2e="feed-video"],
+  [data-e2e="recommend-list-item-container"],
+  [data-e2e^="explore-"],
+  [data-e2e="user-post-item"],
+  [data-e2e^="search_"],
+  a[href*="/video/"],
+  a[href*="/photo/"]
+) :is(img, video, picture, canvas) {
   visibility: hidden !important;
 }
 
@@ -294,11 +307,12 @@ html[data-away-tiktok-focused-video] :is(
   [data-e2e="video-switch-prev"],
   [data-e2e="video-switch-next"],
   [data-e2e="cinema-playback-control-autoscroll"],
-  button[aria-label="Next video" i],
-  button[aria-label="Previous video" i],
-  button[aria-label="Sonraki video" i],
-  button[aria-label="Önceki video" i],
-  [class*="ButtonSwitchVideo"]
+  [class*="ButtonSwitchVideo"],
+  /* The side panel's second tab ("Creator videos" from search, "You may
+     like" on a video page) is a grid that opens one video after another.
+     Comments, always the first tab, stay. */
+  [class*="DivTabItemContainer"]:not(:first-child),
+  [class*="DivVideoListContainer"]
 ) {
   display: none !important;
   pointer-events: none !important;
@@ -311,17 +325,78 @@ html[data-away-youtube-watch-classifying] :is(#movie_player, #player) video {
   opacity: 0 !important;
 }
 
-/* Hide Home recommendations during the brief interval before YouTube's SPA
-   surface is large enough for the in-place curtain to attach. */
-html[data-away-youtube-home-covered] ytd-browse[page-subtype="home"] :is(
+/* Feed gates key off YouTube's own DOM, not the address bar.
+   YouTube changes the URL first and keeps the outgoing page on screen until
+   the next page's data arrives (~1 s). Route-keyed rules therefore dropped
+   the Home cover while Home was still painted. These rules hold for whatever
+   page is actually rendered, so they never lag a navigation. Home is covered
+   in both modes; Subscriptions only in Strict Mode. */
+:is(
+  html[data-away-youtube-protected] ytd-browse[page-subtype="home"],
+  html[data-away-youtube-strict] ytd-browse[page-subtype="subscriptions"]
+) :is(
   ytd-rich-grid-renderer,
   #contents
 ) > :not(.away-doomscrollin-shroud) {
   visibility: hidden !important;
 }
 
-html[data-away-youtube-home-covered] ytd-browse[page-subtype="home"] .away-doomscrollin-shroud {
+:is(
+  html[data-away-youtube-protected] ytd-browse[page-subtype="home"],
+  html[data-away-youtube-strict] ytd-browse[page-subtype="subscriptions"]
+) .away-doomscrollin-shroud {
   visibility: visible !important;
+}
+
+/* YouTube lifts the channel name above its card (z-index 300); under a cover
+   it would show through. */
+[data-away-youtube-shroud] ytd-channel-name {
+  z-index: auto !important;
+}
+
+/* A short or empty Home grid (signed out, or watch history off) still leaves
+   room for the explanation instead of a blank strip. */
+:is(
+  html[data-away-youtube-protected] ytd-browse[page-subtype="home"],
+  html[data-away-youtube-strict] ytd-browse[page-subtype="subscriptions"]
+) ytd-rich-grid-renderer[data-away-youtube-shroud] {
+  min-height: 420px !important;
+}
+
+/* Stop the hidden feed from loading further pages forever beneath the
+   cover. A hidden-but-rendered continuation item still triggers loading. */
+:is(
+  html[data-away-youtube-protected] ytd-browse[page-subtype="home"],
+  html[data-away-youtube-strict] ytd-browse[page-subtype="subscriptions"]
+) ytd-continuation-item-renderer {
+  display: none !important;
+}
+
+/* Shorts shelves and Shorts thumbnails stay hidden until their in-place cover
+   is attached, including on an outgoing page whose covers were just cleaned.
+   A lockup-v2 wrapper whose inner lockup already carries the cover must stay
+   visible, or the cover inherits its visibility and the row renders as an
+   unexplained gap. Shelves stay gated until they are covered themselves.
+   The :has() rule stands alone: a browser without :has() drops only that
+   rule, never the shelf and lockup gate above it. */
+html[data-away-youtube-strict] :is(
+  ytd-reel-shelf-renderer,
+  ytd-rich-shelf-renderer[is-shorts],
+  ytm-shorts-lockup-view-model
+):not([data-away-youtube-shroud]) {
+  visibility: hidden !important;
+}
+
+html[data-away-youtube-strict] ytm-shorts-lockup-view-model-v2:not([data-away-youtube-shroud]):not(:has(> [data-away-youtube-shroud])) {
+  visibility: hidden !important;
+}
+
+html[data-away-youtube-strict] :is(
+  ytd-video-renderer,
+  ytd-rich-item-renderer,
+  ytd-grid-video-renderer
+):not([data-away-youtube-shroud]) a#thumbnail[href^="/shorts/" i] {
+  visibility: hidden !important;
 }
 
 /* Balanced mode keeps intentional Shorts results visible as static choices;
@@ -332,20 +407,58 @@ html[data-away-youtube-intentional-grid] [data-away-youtube-static-short] video 
   pointer-events: none !important;
 }
 
-/* Strict long-form viewing removes algorithmic continuation surfaces while
-   preserving the selected video, its channel information, and comments. */
-html[data-away-youtube-strict-watch] :is(
-  #secondary,
+/* With the recommendations column hidden the player widens, and YouTube's
+   ambient-mode glow then spills past the page edge (a horizontal scrollbar).
+   `clip` trims only the horizontal spill; vertical layout and sticky stay. */
+html[data-away-youtube-protected] ytd-watch-flexy {
+  overflow-x: clip !important;
+}
+
+/* One video, nothing after it, in both modes: recommendations, autoplay, the
+   next button and the end-of-video grid (which YouTube
+   also opens by scrolling in fullscreen) and the paused "more videos" strip
+   are removed; the video, its channel information and comments stay. The
+   ytd-watch-flexy branch applies from the first painted frame of a watch
+   page, before the canonical-metadata classification has finished. */
+:is(
+  html[data-away-youtube-single-watch],
+  html[data-away-youtube-protected] ytd-watch-flexy
+) :is(
   ytd-watch-next-secondary-results-renderer,
   .ytp-next-button,
   .ytp-prev-button,
   .ytp-autonav-toggle-button,
   .ytp-endscreen-content,
   .ytp-ce-element,
+  .ytp-fullscreen-grid,
+  .ytp-modern-videowall-still,
+  .ytp-videowall-still,
+  .ytp-autonav-endscreen,
+  .ytp-pause-overlay,
   ytd-merch-shelf-renderer
 ) {
   display: none !important;
   pointer-events: none !important;
+}
+
+/* With its recommendations gone the side column would stay as an empty
+   block. It is removed, so the player widens, unless a playlist the user
+   chose is playing (Balanced Mode; its panel lives in that column). */
+html[data-away-youtube-protected]:not([data-away-youtube-playlist]) ytd-watch-flexy #secondary {
+  display: none !important;
+}
+
+/* Strict Mode keeps only the video and what is needed to use it (title,
+   channel, description, like and subscribe). Comments and live chat are
+   another endless stream to scroll, so they are removed as well. */
+html[data-away-youtube-strict] ytd-watch-flexy :is(
+  #comments,
+  ytd-comments,
+  ytd-comments-entry-point-header-renderer,
+  ytd-live-chat-frame,
+  #chat-container
+) {
+  display: none !important;
 }
 
 /* Focused Viewing exposes exactly the chosen Short inside the regular watch
@@ -372,15 +485,22 @@ html[data-away-youtube-focused-short] :is(
   .ytp-autonav-toggle-button,
   .ytp-endscreen-content,
   .ytp-ce-element,
+  .ytp-fullscreen-grid,
+  .ytp-modern-videowall-still,
+  .ytp-videowall-still,
+  .ytp-autonav-endscreen,
+  .ytp-pause-overlay,
   ytd-merch-shelf-renderer
 ) {
   display: none !important;
   pointer-events: none !important;
 }
 
+/* `clip` (not `hidden`) so the target does not become a scroll container:
+   the sticky shroud message below must resolve against the page scroller. */
 [data-away-doomscrollin-shrouded] {
   position: relative !important;
-  overflow: hidden !important;
+  overflow: clip !important;
 }
 
 [data-away-doomscrollin-shrouded] video {
@@ -394,9 +514,10 @@ html[data-away-youtube-focused-short] :is(
 
 
 /* Composer reply thumbnails are images, not shared-card buttons. Keep their
-   geometry while blacking out cached post/reel covers, including new replies. */
-html[data-away-instagram-media-protection][data-away-instagram-direct] img[aria-hidden="true"][width="100%"][height="100%"][src*="ig_cache_key="],
-[data-away-messages="true"] img[aria-hidden="true"][width="100%"][height="100%"][src*="ig_cache_key="] {
+   geometry while blacking out cached post/reel covers, including new replies.
+   Strict Mode only: Balanced Mode shows what was shared in a message. */
+html[data-away-instagram-strict][data-away-instagram-media-protection][data-away-instagram-direct] img[aria-hidden="true"][width="100%"][height="100%"][src*="ig_cache_key="],
+html[data-away-instagram-strict] [data-away-messages="true"] img[aria-hidden="true"][width="100%"][height="100%"][src*="ig_cache_key="] {
   filter: brightness(0) !important;
   opacity: 1 !important;
 }
@@ -464,23 +585,76 @@ html[data-away-instagram-balanced-profile] :is(main, [role="main"]) a[data-away-
   z-index: 2 !important;
 }
 
+/* Empty on grid cells (plain black, no icon); the story tray draws it as a
+   disc. */
 .away-doomscrollin-shroud .away-doomscrollin-grid-shield-icon {
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  line-height: 0 !important;
-  opacity: 0.55 !important;
-  transition: opacity 150ms ease !important;
+  display: block !important;
   pointer-events: none !important;
 }
 
-.away-doomscrollin-shroud:hover .away-doomscrollin-grid-shield-icon {
-  opacity: 0.9 !important;
+/* Instagram's post viewer: the edge arrows that step to the next or previous
+   item are removed, so one post or Reel opens at a time (see content.js). */
+[data-away-instagram-viewer-step] {
+  display: none !important;
+  pointer-events: none !important;
 }
 
-.away-doomscrollin-shroud .away-doomscrollin-grid-shield-icon svg {
-  width: clamp(26px, 3.5vw, 40px) !important;
-  height: clamp(26px, 3.5vw, 40px) !important;
+/* Card covers draw a hairline edge so the card's shape still reads where the
+   site background is itself black (TikTok, YouTube dark theme). Neutral grey
+   works on light themes too. Story discs draw their own ring instead. */
+.away-doomscrollin-shroud:is([data-away-presentation="icon"], [data-away-presentation="blank"]) {
+  box-shadow: inset 0 0 0 1px rgba(128, 128, 128, 0.2) !important;
+}
+
+[data-away-instagram-story-tray] > .away-doomscrollin-shroud {
+  box-shadow: none !important;
+}
+
+/* Instagram story rings (Home tray, profile highlights): the cover keeps the
+   whole item (click barrier) but is drawn as a disc over the avatar, matching
+   the round ring it replaces. The username is hidden too; where there is one,
+   a muted bar keeps the tray's rhythm. */
+[data-away-instagram-story-tray] > :not(.away-doomscrollin-shroud) {
+  visibility: hidden !important;
+}
+
+[data-away-instagram-story-tray] > .away-doomscrollin-shroud {
+  display: block !important;
+  background: transparent !important;
+}
+
+[data-away-instagram-story-tray] > .away-doomscrollin-shroud .away-doomscrollin-grid-shield-icon {
+  position: absolute !important;
+  left: var(--away-story-x, 50%) !important;
+  top: var(--away-story-y, 40%) !important;
+  width: var(--away-story-size, 80%) !important;
+  height: var(--away-story-size, 80%) !important;
+  transform: translate(-50%, -50%) !important;
+  border-radius: 50% !important;
+  background: #000000 !important;
+  box-shadow: 0 0 0 2px rgba(128, 128, 128, 0.3) !important;
+  opacity: 1 !important;
+}
+
+[data-away-instagram-story-tray] > .away-doomscrollin-shroud[data-away-story-label]::after {
+  content: "" !important;
+  position: absolute !important;
+  left: 50% !important;
+  bottom: 5px !important;
+  width: 56% !important;
+  height: 6px !important;
+  transform: translateX(-50%) !important;
+  border-radius: 3px !important;
+  background: rgba(128, 128, 128, 0.22) !important;
+}
+
+/* Whole-surface covers (YouTube Home, TikTok Explore, long Instagram posts)
+   can be thousands of pixels tall. Keep the explanation inside the viewport
+   instead of at the geometric centre of the cover, which is often off-screen. */
+.away-doomscrollin-shroud[data-away-presentation="message"] .away-doomscrollin-shroud-content {
+  position: sticky !important;
+  top: max(16px, calc(50vh - 90px)) !important;
+  bottom: max(16px, calc(50vh - 90px)) !important;
 }
 
 .away-doomscrollin-shroud .away-doomscrollin-shroud-content {
@@ -493,21 +667,15 @@ html[data-away-instagram-balanced-profile] :is(main, [role="main"]) a[data-away-
   text-align: center !important;
 }
 
-.away-doomscrollin-shroud .away-doomscrollin-shroud-icon,
-.away-doomscrollin-surface-banner .away-doomscrollin-shroud-icon {
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  line-height: 0 !important;
-}
-
+/* As in the Android app: a calm, medium-weight title, and the line about what
+   is still open in the app's cyan. */
 .away-doomscrollin-shroud .away-doomscrollin-shroud-title,
 .away-doomscrollin-surface-banner .away-doomscrollin-shroud-title {
   margin: 0 !important;
   padding: 0 !important;
-  color: #ffffff !important;
+  color: #f1f5f9 !important;
   font-size: clamp(17px, 2.4vw, 24px) !important;
-  font-weight: 800 !important;
+  font-weight: 600 !important;
   letter-spacing: -0.01em !important;
   line-height: 1.25 !important;
 }
@@ -517,7 +685,7 @@ html[data-away-instagram-balanced-profile] :is(main, [role="main"]) a[data-away-
   max-width: 420px !important;
   margin: 0 !important;
   padding: 0 !important;
-  color: #9aa7b8 !important;
+  color: #5ee7f2 !important;
   font-size: clamp(12px, 1.5vw, 15px) !important;
   font-weight: 500 !important;
   line-height: 1.55 !important;
@@ -579,7 +747,7 @@ html[data-away-instagram-balanced-profile] :is(main, [role="main"]) a[data-away-
 .away-doomscrollin-surface-banner .away-doomscrollin-banner-action:hover,
 .away-doomscrollin-surface-banner .away-doomscrollin-banner-action:focus-visible {
   background: #6bf5fb !important;
-  outline: 3px solid rgba(80, 230, 239, 0.28) !important;
+  outline: 3px solid rgba(0, 240, 255, 0.28) !important;
   outline-offset: 2px !important;
 }
 

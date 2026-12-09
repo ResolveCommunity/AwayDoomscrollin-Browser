@@ -1,8 +1,8 @@
 {
   "name": "awaydoomscrollin-browser",
-  "version": "0.3.0",
+  "version": "1.0.0",
   "private": true,
-  "description": "Cross-browser short-form feed interruption for Instagram, TikTok, and YouTube.",
+  "description": "Covers endless feeds on Instagram, TikTok and YouTube with a curtain, in Chrome and Firefox.",
   "license": "GPL-3.0-only",
   "scripts": {
     "test": "node --test",
