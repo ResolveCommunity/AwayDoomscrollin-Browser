@@ -55,8 +55,8 @@ The following values are kept only in the browser's extension storage:
   pages), so the menu can show this week's chart and the busiest hour;
 - the platform and time of the last ten blocks, for the "Recent blocks"
   list; and
-- when all three platforms were last turned on, for the day streak (cleared
-  when any platform is turned off).
+- when all three platforms were last turned on, for the day streak. This is
+  cleared when any platform is turned off.
 
 All values are deleted when the user clears the extension's data or removes the
 extension. None of them is sensitive.

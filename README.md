@@ -87,8 +87,8 @@ its own and creates no identifier. It stores only:
 - when all three platforms were last turned on, for the day streak.
 
 It does not read or store posts, messages, comments, account names or
-passwords. Removing the extension deletes all of it. The full policy is in
-[PRIVACY.md](PRIVACY.md).
+passwords. Removing the extension deletes all of it. Read
+[PRIVACY.md](PRIVACY.md) for the full policy.
 
 ### Permissions
 
@@ -108,9 +108,10 @@ passwords. Removing the extension deletes all of it. The full policy is in
 - **Tabs opened before installing** or updating start being protected after a
   reload. The menu offers the reload when it sees such a tab.
 - **Only the browser.** The extension does not affect the Instagram, TikTok or
-  YouTube apps on your phone. For Android, there is a separate
-  [AwayDoomscrollin' app](https://awaydoomscrollin.com/en/). It is not
-  connected to the extension and has its own settings and privacy policy.
+  YouTube apps on your phone. The separate
+  [AwayDoomscrollin' app](https://awaydoomscrollin.com/en/) does that on
+  Android. It is not connected to the extension and has its own settings and
+  privacy policy.
 
 ## Build from source
 
@@ -157,9 +158,10 @@ To try a build without the stores:
 
 ## License
 
-[GPL-3.0](LICENSE). The bundled Manrope font is under the
-[SIL Open Font License 1.1](src/common/fonts/OFL.txt).
+The extension is free software under the [GPL-3.0](LICENSE) license. The
+[SIL Open Font License 1.1](src/common/fonts/OFL.txt) covers the bundled
+Manrope font.
 
-Made by [Resolve Community](https://resolvecommunity.com/en/).
+[Resolve Community](https://resolvecommunity.com/en/) makes AwayDoomscrollin'.
 AwayDoomscrollin' is not affiliated with or endorsed by Instagram, TikTok or
 YouTube, or by Meta, ByteDance or Google.

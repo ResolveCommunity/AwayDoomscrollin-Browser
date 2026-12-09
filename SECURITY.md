@@ -3,8 +3,8 @@
 ## Reporting
 
 Please do not post an exploitable security issue in a public GitHub issue.
-Send it privately to support@awaydoomscrollin.com. Ordinary bugs and ideas are
-welcome as [issues](https://github.com/ResolveCommunity/AwayDoomscrollin-Browser/issues).
+Send it privately to support@awaydoomscrollin.com. For ordinary bugs and ideas,
+[open an issue](https://github.com/ResolveCommunity/AwayDoomscrollin-Browser/issues) on GitHub.
 
 Include the browser and extension version, the steps to reproduce it and what
 an attacker could do with it. Do not include real messages, passwords, cookies

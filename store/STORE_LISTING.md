@@ -7,8 +7,8 @@ version 1.0.0. Numbers in brackets are character counts.
 
 ## 1. Name
 
-Both stores take the name from the manifest (`extensionName` in
-`src/common/_locales/*/messages.json`).
+Both stores take the name from `extensionName` in
+`src/common/_locales/*/messages.json`.
 
 | Language | Name |
 |---|---|
@@ -17,8 +17,8 @@ Both stores take the name from the manifest (`extensionName` in
 
 ## 2. Short description
 
-Chrome Web Store "Summary" also comes from the manifest (`extensionDescription`,
-limit 132).
+The Chrome Web Store "Summary" comes from `extensionDescription`, with a limit
+of 132 characters.
 
 - **Turkish (131):** Instagram, TikTok ve YouTube'daki sonsuz akışlara perde çeker. Mesajlar açık kalır. Her platform için Sert ya da Dengeli Mod seçin.
 - **English (132):** Covers endless feeds on Instagram, TikTok and YouTube with a curtain. Messages stay open. Pick Strict or Balanced Mode per platform.
@@ -174,8 +174,8 @@ Generated with `node scripts/store-screenshots.mjs` into
 | 5 | `5-guide.png` | Neyin açık kaldığını bilin | Know what stays open |
 | 6 | `6-setup.png` | Kurulum bir dakika sürer | Setup takes a minute |
 
-The first image is a real screenshot of Instagram with the feed covered
-(`store/shots/curtain-{tr,en}.png`). The others show the extension's own
+The first image, `store/shots/curtain-{tr,en}.png`, is a real screenshot of
+Instagram with the feed covered. The others show the extension's own
 pages with sample numbers.
 
 Chrome Web Store uses images 1 to 5; Firefox Add-ons uses all six. The Chrome
