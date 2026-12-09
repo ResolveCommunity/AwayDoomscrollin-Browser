@@ -154,6 +154,7 @@ To try a build without the stores:
 - Bugs and feeds that slip through: [GitHub issues](https://github.com/ResolveCommunity/AwayDoomscrollin-Browser/issues)
   or support@awaydoomscrollin.com
 - Security issues: see [SECURITY.md](SECURITY.md)
+- How to contribute: [CONTRIBUTING.md](CONTRIBUTING.md)
 - Changes in each version: [CHANGELOG.md](CHANGELOG.md)
 
 ## License

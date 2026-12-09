@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security issue
+    url: https://github.com/ResolveCommunity/AwayDoomscrollin-Browser/security/policy
+    about: Report security issues privately by e-mail, not in a public issue.
+  - name: Android app
+    url: https://github.com/ResolveCommunity/AwayDoomscrollin/issues
+    about: Problems with the Android app belong in its own repository.

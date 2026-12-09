@@ -1,0 +1,81 @@
+name: Bug report
+description: A feed slips through, something is covered that should stay open, or the extension misbehaves.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please do not post account names, messages or screenshots that show other people. Security issues go to support@awaydoomscrollin.com, not here.
+  - type: dropdown
+    id: site
+    attributes:
+      label: Site
+      options:
+        - Instagram
+        - TikTok
+        - YouTube
+        - The extension's own pages (menu, setup, guide)
+    validations:
+      required: true
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Mode on that site
+      options:
+        - Strict Mode
+        - Balanced Mode
+        - Not sure
+    validations:
+      required: true
+  - type: dropdown
+    id: signed-in
+    attributes:
+      label: Were you signed in to the site?
+      options:
+        - "Yes"
+        - "No"
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: For example, the Reels feed opened in Strict Mode, or a channel page was covered.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Describe pages by their type, such as "a profile's Reels tab", rather than pasting addresses with account names.
+      placeholder: |
+        1. Open YouTube signed out
+        2. Search for a video
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and version
+      placeholder: Firefox 159, Chrome 158
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Extension version
+      description: Shown in the extension menu, under About.
+      placeholder: "1.0.0"
+    validations:
+      required: true
+  - type: textarea
+    id: extra
+    attributes:
+      label: Anything else

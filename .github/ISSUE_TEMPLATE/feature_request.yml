@@ -1,0 +1,27 @@
+name: Suggestion
+description: An idea or a change you would like to see.
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What is the problem?
+      description: For example, "On TikTok I still end up scrolling through search results."
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like the extension to do?
+    validations:
+      required: true
+  - type: dropdown
+    id: site
+    attributes:
+      label: Site
+      options:
+        - Instagram
+        - TikTok
+        - YouTube
+        - All of them
+        - The extension's own pages (menu, setup, guide)
