@@ -12,9 +12,9 @@ leaves your browser.
 
 - **Chrome and Chromium-based browsers** (Edge, Brave, Opera, Vivaldi):
   [Chrome Web Store](https://chromewebstore.google.com/detail/nlnbeidkmlhlfggihfhmghennoalfgcg)
-  · Chrome 105 or later
+  - Chrome 105 or later
 - **Firefox:** [Firefox Add-ons](https://addons.mozilla.org/addon/awaydoomscrollin/)
-  · Firefox 140 or later
+  - Firefox 140 or later
 
 Both browsers give the extension access to Instagram, TikTok and YouTube when
 you install it, and a setup page opens where you choose a mode for each
