@@ -121,7 +121,7 @@ test("YouTube Shorts protection survives SPA navigation and page rerenders", () 
   // Strict Mode drops every playlist; Balanced Mode only a Mix (RD…).
   assert.match(content, /list\.startsWith\("RD"\)/);
   assert.match(content, /currentUrl\.searchParams\.delete\("index"\)/);
-  // Strict Mode sends a blocked Short to the library (Subscriptions is covered).
+  // Strict Mode sends a blocked Short to the You page (Subscriptions is covered).
   assert.match(content, /const YOUTUBE_SAFE_URL = "https:\/\/www\.youtube\.com\/feed\/you"/);
   assert.match(content, /startRedirect\(YOUTUBE_SAFE_URL\)/);
   assert.doesNotMatch(content, /feed\/subscriptions"\)/);
@@ -291,7 +291,7 @@ test("popup uses external local scripts only", () => {
   assert.match(popupScript, /function setupMainNavigation\(\)/);
   assert.match(popupScript, /function renderProtectionStatus\(values, hasSiteAccess\)/);
   assert.match(popupScript, /function renderStatistics\(values\)/);
-  // Summary, Analytics, Platforms, About.
+  // Four pages: Home, Platforms, Analytics, About.
   assert.equal((popup.match(/class="app-page"[^>]*data-page="/g) || []).length, 4);
   // Home carries the app's state-coloured light; other pages stay flat.
   assert.match(read("src/common/popup/popup.css"), /body\[data-page="summary"\]::before \{\s*opacity: 1;/);
@@ -349,7 +349,7 @@ test("popup uses external local scripts only", () => {
   assert.doesNotMatch(popup, /id="last-week-row"/);
   assert.match(popupScript, /busiestHourRecentLabel/);
   // The Home status block offers the fix when protection is off or site
-  // access is missing. No streak line in the menu for now.
+  // access is missing. The day streak sits in the header, not in this block.
   assert.doesNotMatch(popup, /id="protection-streak"/);
   assert.match(popup, /id="status-action"/);
   assert.doesNotMatch(popupScript, /streakText/);

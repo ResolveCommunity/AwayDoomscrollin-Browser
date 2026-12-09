@@ -39,8 +39,8 @@ and no telemetry endpoint is contacted.
 
 Instagram, TikTok and YouTube keep making their own network requests,
 independently of the extension. Links in the extension to
-`awaydoomscrollin.com`, `resolvecommunity.com` or Polar open those websites,
-and their own privacy policies apply.
+`awaydoomscrollin.com`, `resolvecommunity.com`, GitHub or Polar open those
+websites, and their own privacy policies apply.
 
 ## Local storage and deletion
 

@@ -28,7 +28,7 @@
 - Analytics shows today, this week, this month and all time, with a weekly
   chart and the busiest hour.
 - Turning a platform off asks first, and "Turn off anyway" works only after
-  five seconds, in the menu and on the page.
+  five seconds, in the menu and on the card shown in TikTok's feed.
 - A "What gets stopped" page lists, for each platform and mode, what is closed
   and what stays open.
 - The setup page lets you choose a mode for each platform.
@@ -48,7 +48,7 @@
 - Detection no longer depends on the language of the site.
 - Blocks counted at the same moment in several tabs are no longer lost.
 - The toolbar tooltip showed no number in "… of 3 platforms protected".
-- The on-page "Go to TikTok home" and "Go to regular YouTube" buttons led to
+- The on-page "Go to TikTok home" and "Go to normal YouTube" buttons led to
   closed pages. They now open TikTok messages and YouTube's You page.
 - A redirect on YouTube could keep repeating and leave the page loading.
 - Feeds, Instagram stories and TikTok cards no longer flash while switching

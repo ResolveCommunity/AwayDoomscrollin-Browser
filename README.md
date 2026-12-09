@@ -5,8 +5,8 @@ Instagram, TikTok and YouTube with a curtain. The sites keep working: your
 messages, search and settings stay open, and only the feed that pulls you in
 stays behind the curtain. There is no time limit.
 
-Free and open source under the GPL-3.0 license. No ads, analytics or telemetry, and nothing
-leaves your browser.
+Free and open source under the GPL-3.0 license. No ads, analytics or
+telemetry, and nothing leaves your browser.
 
 ## Install
 
@@ -31,9 +31,9 @@ again.
 - **Nothing plays after what you opened.** The post viewer does not step to the
   next item, and YouTube's recommendations, autoplay, next button and
   end-of-video grid are hidden.
-- **Turning off takes five seconds.** You can turn a platform off from the menu
-  or from the page itself, but the button only works after five seconds. The
-  urge to scroll usually passes in that time.
+- **Turning off takes five seconds.** When you turn a platform off in the
+  menu, or from the card that TikTok's feed shows, the button only works
+  after five seconds. The urge to scroll usually passes in that time.
 - **You see what was stopped.** The menu shows today's blocks and busiest hour,
   the last few blocks, a weekly chart, and a day streak: the days in a row on
   which all three platforms were protected. Turning any platform off resets
@@ -115,7 +115,7 @@ passwords. Removing the extension deletes all of it. Read
 
 ## Build from source
 
-You need Node.js 18 or later. There are no dependencies to install.
+You need Node.js 20.15 or later. There are no dependencies to install.
 
 ```bash
 npm run verify
