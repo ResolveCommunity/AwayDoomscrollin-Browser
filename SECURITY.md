@@ -1,27 +1,22 @@
-# Security Policy — AwayDoomscrollin' Browser
+# Security Policy
 
 ## Reporting
 
-Do not publish an exploitable security issue in a public GitHub issue. Report
-it privately to support@awaydoomscrollin.com. Ordinary bugs and ideas are
-welcome as issues at
-https://github.com/ResolveCommunity/AwayDoomscrollin-Browser/issues.
+Please do not post an exploitable security issue in a public GitHub issue.
+Send it privately to support@awaydoomscrollin.com. Ordinary bugs and ideas are
+welcome as [issues](https://github.com/ResolveCommunity/AwayDoomscrollin-Browser/issues).
 
-Include the affected browser and extension version, reproduction steps,
-expected impact, and a minimal proof of concept when possible. Do not include
-real messages, credentials, cookies, or account data.
+Include the browser and extension version, the steps to reproduce it and what
+an attacker could do with it. Do not include real messages, passwords, cookies
+or account details.
 
-## Security boundaries
+## What the extension does and does not do
 
-- All executable logic is packaged with the extension.
-- No remotely hosted scripts or dynamic code execution are allowed.
-- The content script is limited to the declared Instagram, TikTok, and YouTube
-  origins required for route detection and intervention.
-- The extension does not authenticate to or communicate with a Resolve
-  Community backend.
-- Stored settings and counts are non-sensitive and local to the extension.
-- Third-party page content must never be logged or added to error reports.
+- All of its code ships with the extension. It loads no scripts from the web
+  and runs no generated code.
+- It runs only on Instagram, TikTok and YouTube.
+- It does not connect to any Resolve Community server.
+- It stores only settings and counts, in the browser, and never page content.
 
-Third-party route or interface changes that cause missed interventions or
-false positives are functional compatibility bugs. They should still be
-reported, but the project does not claim perfect or permanent detection.
+When a site changes and the extension misses a feed or covers the wrong thing,
+that is an ordinary bug. Please report it as an issue.

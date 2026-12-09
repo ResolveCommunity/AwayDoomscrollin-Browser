@@ -1,29 +1,19 @@
-# Store listing — AwayDoomscrollin' Browser 1.0.0
+# Store listing
 
-Every text below describes version 1.0.0 exactly. Copy it field by field into
-the Chrome Web Store and Firefox Add-ons (AMO) dashboards. The Turkish and
-English texts were written separately, not translated word for word.
-
-Character limits are given for each field; the counts are for the text as
-written here.
+The texts used on the Chrome Web Store and Firefox Add-ons (AMO) for
+version 1.0.0. Numbers in brackets are character counts.
 
 ---
 
-## 1. Name (both stores, from the extension itself)
+## 1. Name
 
-The stores take the name from the extension's manifest
-(`src/common/_locales/*/messages.json`, key `extensionName`), so it is already
-set in the package.
+Both stores take the name from the manifest (`extensionName` in
+`src/common/_locales/*/messages.json`).
 
-| Language | Name | Characters (limit 75 / 50 on AMO) |
-|---|---|---|
-| Turkish | AwayDoomscrollin' Akışa Son | 27 |
-| English | AwayDoomscrollin' Feed Blocker | 30 |
-
-The same names as the Android app on Google Play ("AwayDoomscrollin' Akışa
-Son" / "AwayDoomscrollin' Feed Blocker"), so both products are found under one
-name. The words people search for (Reels, TikTok, Shorts, Instagram, YouTube,
-short video) are in the summary and the description.
+| Language | Name |
+|---|---|
+| Turkish | AwayDoomscrollin' Akışa Son |
+| English | AwayDoomscrollin' Feed Blocker |
 
 ## 2. Short description
 
@@ -40,9 +30,9 @@ AMO "Summary" (limit 250):
 
 ---
 
-## 3. Full description — Turkish
+## 3. Full description in Turkish
 
-Use the same text on both stores.
+The same text on both stores.
 
 ```
 AwayDoomscrollin', Instagram, TikTok ve YouTube'daki sonsuz kısa video akışlarının üstüne perde çeker. Süre sınırı ya da bekleme ekranı koymaz, siteleri kapatmaz: yalnızca sizi içine çeken akış perdenin arkasında kalır. Mesajlarınız, aramanız ve ayarlarınız her zaman çalışır.
@@ -88,7 +78,7 @@ Resolve Community tarafından geliştirilir.
 Kaynak kodu: https://github.com/ResolveCommunity/AwayDoomscrollin-Browser
 ```
 
-## 4. Full description — English
+## 4. Full description in English
 
 ```
 AwayDoomscrollin' covers the endless short-video feeds on Instagram, TikTok and YouTube with a curtain. It sets no time limits or waiting screens and doesn't block the sites: only the feed that pulls you in stays behind the curtain. Your messages, search and settings always work.
@@ -138,7 +128,7 @@ Source code: https://github.com/ResolveCommunity/AwayDoomscrollin-Browser
 
 ## 5. Release notes for 1.0.0
 
-Paste into AMO "Release notes" (and the website changelog if it has one).
+Used as the AMO release notes.
 
 **Turkish**
 
@@ -173,9 +163,7 @@ Paste into AMO "Release notes" (and the website changelog if it has one).
 ## 6. Screenshots
 
 Generated with `node scripts/store-screenshots.mjs` into
-`store/screenshots/{tr,en}/` at 1280 × 800 (both stores accept this size). They
-show the real extension pages, filled with sample numbers; each image says so
-in small print, and the first one says it is a real screenshot.
+`store/screenshots/{tr,en}/` at 1280 × 800.
 
 | # | File | Headline (TR) | Headline (EN) |
 |---|---|---|---|
@@ -187,20 +175,16 @@ in small print, and the first one says it is a real screenshot.
 | 6 | `6-setup.png` | Kurulum bir dakika sürer | Setup takes a minute |
 
 The first image is a real screenshot of Instagram with the feed covered
-(`store/shots/curtain-{tr,en}.png`), taken in the browser with no personal
-account details visible. The others show the extension's own pages with
-sample numbers.
+(`store/shots/curtain-{tr,en}.png`). The others show the extension's own
+pages with sample numbers.
 
-Chrome Web Store takes at most five screenshots: upload 1–5 there and leave
-out `6-setup.png`. Firefox Add-ons takes all six.
-
-Chrome Web Store also needs a small promo tile: `store/screenshots/{tr,en}/promo-440x280.png`.
-The marquee promo tile (optional, used only if the store features the
-extension) is `store/screenshots/{tr,en}/marquee-1400x560.png`.
+Chrome Web Store uses images 1 to 5; Firefox Add-ons uses all six. The Chrome
+Web Store promo tiles are `promo-440x280.png` and `marquee-1400x560.png` in the
+same folders.
 
 ---
 
-## 7. Store settings to check
+## 7. Store settings
 
 **Both stores**
 
@@ -210,14 +194,11 @@ extension) is `store/screenshots/{tr,en}/marquee-1400x560.png`.
 
 **Firefox Add-ons**
 
-- Tags: remove the ones that do not describe the extension (`anti tracker`,
-  `dark mode`, `facebook`, `google`, `streaming`). Keep `social media`,
-  `youtube` and `privacy`; add `productivity` if it is offered.
-- Categories: keep "Social & Communication"; "Privacy & Security" and
-  "Photos, Music & Videos" are less accurate.
-- Data collection: `none` (already declared in the manifest).
+- Category: Social & Communication
+- Tags: `content blocker`, `privacy`, `social media`, `youtube`
+- Data collection: none, declared in the manifest
 
-**Chrome Web Store — Privacy practices tab**
+**Chrome Web Store privacy practices**
 
 - Single purpose: *AwayDoomscrollin' has a single purpose: to stop the endless
   short-video feeds on Instagram, TikTok and YouTube. It covers these feeds

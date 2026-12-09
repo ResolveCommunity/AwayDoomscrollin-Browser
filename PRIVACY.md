@@ -1,10 +1,10 @@
-# Privacy Policy — AwayDoomscrollin' Browser
+# Privacy Policy
 
-Version 1.0.0 · Last updated: 9 December 2026
+AwayDoomscrollin' Feed Blocker · Version 1.0.0 · Last updated: 9 December 2026
 
 ## Summary
 
-Everything AwayDoomscrollin' Browser does happens in your browser. It has no
+Everything the extension does happens in your browser. It has no
 telemetry, analytics, advertising, tracking, remote configuration or remote
 code, and it never sends requests to AwayDoomscrollin' or Resolve Community
 servers.
@@ -59,8 +59,7 @@ The following values are kept only in the browser's extension storage:
   when any platform is turned off).
 
 All values are deleted when the user clears the extension's data or removes the
-extension. They are not treated as confidential storage and never contain
-sensitive information.
+extension. None of them is sensitive.
 
 ## Developer diagnostics
 
@@ -85,8 +84,7 @@ microphone.
 ## Changes
 
 Any future data collection or network behaviour must be added to the source
-code, this policy and both browser-store disclosures before it is released. A
-store update must never quietly introduce telemetry.
+code, this policy and both browser-store disclosures before it is released.
 
 ## Contact
 

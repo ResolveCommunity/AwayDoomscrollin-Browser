@@ -8,8 +8,6 @@ stays behind the curtain. There is no time limit.
 Free and open source under the GPL-3.0 license. No ads, analytics or telemetry, and nothing
 leaves your browser.
 
-<!-- Logo goes here. -->
-
 ## Install
 
 - **Chrome and Chromium-based browsers** (Edge, Brave, Opera, Vivaldi):
