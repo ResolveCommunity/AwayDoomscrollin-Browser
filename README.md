@@ -158,9 +158,13 @@ To try a build without the stores:
 
 ## License
 
-The extension is free software under the [GPL-3.0](LICENSE) license. The
-[SIL Open Font License 1.1](src/common/fonts/OFL.txt) covers the bundled
-Manrope font.
+Copyright (C) 2026 Resolve Community
+
+This program is free software: you can redistribute it and/or modify it under
+the terms of the GNU General Public License as published by the Free Software
+Foundation, version 3 of the License, known as GPL-3.0-only. See [LICENSE](LICENSE) for
+the full text. The bundled Manrope font is under the
+[SIL Open Font License 1.1](src/common/fonts/OFL.txt) instead.
 
 [Resolve Community](https://resolvecommunity.com/en/) makes AwayDoomscrollin'.
 AwayDoomscrollin' is not affiliated with or endorsed by Instagram, TikTok or
